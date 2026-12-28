@@ -4,6 +4,7 @@ USAGE = """用法（一律從 /tmp 跑）：
   cd /tmp && python3 -I <專案>/網頁/打包.py 栂池高原          只包一座（沒有選雪場那一頁）→ 雪場/栂池高原/網頁/index.html
 選項：
   --輸出=路徑/index.html   寫到別的地方
+  --公開版                 只包 首頁.json「公開版」列的那幾座（線上版用這個，加 --分檔）
   --分檔                   每座雪場的資料另存 <代號>.js，點了才讀（index.html 很小；公開版用這個）
   --資料網址=https://…/    資料檔不另存，改從這個網址讀（對話裡的頁面用這個：一頁上限 5 MB，六座放不下；指到公開版那幾個 .js）
   --版型=路徑              用別份 頁面.html（預設＝網頁/頁面.html）
@@ -29,13 +30,17 @@ for a in sys.argv[1:]:
         print(USAGE); sys.exit(0)
     if a.startswith("--"):
         k, _, v = a[2:].partition("=")
-        if k not in ("輸出", "分檔", "資料網址", "版型", "圖寬", "不放", "不放原因"):
+        if k not in ("輸出", "公開版", "分檔", "資料網址", "版型", "圖寬", "不放", "不放原因"):
             sys.exit("不認得的選項 --%s\n\n%s" % (k, USAGE))
         OPT[k] = v or True
     else:
         NAMES.append(a)
 CONF = json.load(open(os.path.join(HERE, "首頁.json"), encoding="utf-8"))
 ALL = resort.names()
+if OPT.get("公開版"):
+    if NAMES:
+        sys.exit("--公開版 的名單在 首頁.json「公開版」，後面不要再寫雪場名稱。")
+    NAMES = list(CONF["公開版"])
 if not NAMES:
     ORD = [n for g in CONF.get("地區", []) for n in g["雪場"]]
     NAMES = [n for n in ORD if n in ALL] + [n for n in ALL if n not in ORD]
@@ -368,7 +373,7 @@ for g in CONF.get("地區", []):
 rest = [c["id"] for c in cards if c["id"] not in seen]
 if rest:
     REGIONS.append({"n": "其他", "ids": rest})
-SITE["regions"] = REGIONS
+SITE["regions"] = REGIONS if len(cards) > 6 else []      # 六座以內一個畫面放得下，不分地區
 html = tpl.replace("/*__SITE__*/", emb(SITE)).replace("<!--__DATA__-->", "\n".join(inline))
 open(OUT, "w", encoding="utf-8").write(html)
 print("→ %s　%.2f MB" % (OUT, os.path.getsize(OUT) / 1e6))
