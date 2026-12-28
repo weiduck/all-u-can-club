@@ -90,6 +90,7 @@ body{height:100vh;min-height:400px;position:relative}
 .lb.lf{background:rgba(24,34,52,.84);border:0;font-weight:600;font-size:11px}
 .lb.pk{background:#40577a;pointer-events:none}
 .lb.mk{background:#fff;color:#1c2a40;border-color:#1c2a40}
+#labels .ld{position:absolute;left:0;top:-1px;height:2px;visibility:hidden;transform-origin:0 50%;background:#1c2a40;box-shadow:0 0 0 1px rgba(255,255,255,.75)}
 .lb.me{background:#ff5a1f;border-radius:999px;pointer-events:none}
 .lb.sel{box-shadow:0 0 0 3px #ffd23f;z-index:2}
 #panel{position:absolute;top:0;right:0;bottom:0;width:380px;background:#10203a;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px 16px 28px;display:none;z-index:3;text-shadow:none;font-size:13px;line-height:1.6}
@@ -1628,8 +1629,9 @@ function buildRibbons(){rbDist=ov.dist;const hw=clamp(ov.dist*0.0032,2.5,45),up=
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);}
 
 // ---- 地圖上的名牌（HTML，貼在 3D 位置上；被山擋住或互相疊到就藏起來）----
-const LBL=[],lbEl=$('labels');let LBS=[];
-function mkLabel(cls,text,x,y,z,p,fn){const el=document.createElement(fn?'button':'span');el.className='lb '+cls;el.textContent=text;if(fn)el.onclick=fn;lbEl.appendChild(el);const o={el,x,y,z,p,w:0,h:0,vis:false,ci:-2,li:-2,mi:-2,show:true};LBL.push(o);return o;}
+const LBL=[],lbEl=$('labels'),SHIFT=[];let LBS=[];
+for(let a=-3;a<=3;a++)for(let b=-4;b<=3;b++)SHIFT.push([a,b]);SHIFT.sort((p,q)=>Math.hypot(p[0]*1.2,p[1]*(p[1]>0?1.3:1))-Math.hypot(q[0]*1.2,q[1]*(q[1]>0?1.3:1)));   // 地標牌可以挪的格子，近的先試
+function mkLabel(cls,text,x,y,z,p,fn){const el=document.createElement(fn?'button':'span');el.className='lb '+cls;el.textContent=text;if(fn)el.onclick=fn;lbEl.appendChild(el);const o={el,x,y,z,p,w:0,h:0,vis:false,ci:-2,li:-2,mi:-2,k:0,show:true};LBL.push(o);return o;}
 function sortLabels(){const on=o=>o.ci===sel||o.li===selL||o.mi===selM,pr=o=>o.p+(on(o)?1e7:0);LBS=LBL.slice().sort((a,b)=>pr(b)-pr(a));LBL.forEach(o=>o.el.classList.toggle('sel',on(o)));}
 const _lv=V3(0,0,0);
 function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.position,placed=[];
@@ -1637,12 +1639,13 @@ function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.
   for(const o of LBS){let ok=o.show;
     if(ok){_lv.set(o.x,o.y,o.z).project(camera);ok=_lv.z<1&&Math.abs(_lv.x)<1&&Math.abs(_lv.y)<1;}
     if(ok){const dx=o.x-cp.x,dy=o.y-cp.y,dz=o.z-cp.z;
-      for(let i=1;i<24;i++){const t=i/24,X=cp.x+dx*t,Z=cp.z+dz*t;if(X<XMIN||X>XMAX||Z<ZMIN||Z>ZMAX)continue;if(terrainH(X,Z)>cp.y+dy*t+4){ok=false;break;}}}
+      for(let i=1;i<24;i++){const t=i/24,X=cp.x+dx*t,Z=cp.z+dz*t;if(X<XMIN||X>XMAX||Z<ZMIN||Z>ZMAX)continue;if(terrainH(X,Z)>cp.y+dy*t+(o.mi>=0?25:4)){ok=false;break;}}}
     if(ok){if(!o.w){o.w=o.el.offsetWidth;o.h=o.el.offsetHeight;}
-      const sx=(_lv.x+1)/2*W,sy=(1-_lv.y)/2*H-o.h*0.8,x0=sx-o.w/2-3,x1=sx+o.w/2+3,y0=sy-o.h/2-2,y1=sy+o.h/2+2;
-      for(const q of placed){if(x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1]){ok=false;break;}}
-      if(ok){placed.push([x0,y0,x1,y1]);o.el.style.transform='translate('+(sx-o.w/2).toFixed(1)+'px,'+(sy-o.h/2).toFixed(1)+'px)';}}
-    if(ok!==o.vis){o.vis=ok;o.el.style.visibility=ok?'visible':'hidden';}}}
+      const px=(_lv.x+1)/2*W,py=(1-_lv.y)/2*H-o.h*0.8,n=o.mi>=0?SHIFT.length:1;ok=false;      // 地標撞到別的牌子：往旁邊挪、拉一條細線連回原點（先試原位、再試上次的位置，轉視角時才不會跳來跳去）
+      for(let i=0;i<=n&&!ok;i++){const k=i<2?i*o.k:i-1,[ax,ay]=SHIFT[k],sx=px+ax*(o.w/2+14),sy=py+ay*(o.h+6),x0=sx-o.w/2-3,x1=sx+o.w/2+3,y0=sy-o.h/2-2,y1=sy+o.h/2+2;
+        if((k&&(x0<0||x1>W||y0<0||y1>H))||placed.some(q=>x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1]))continue;
+        ok=true;if(k)o.k=k;placed.push([x0,y0,x1,y1]);if(o.ln){const ex=px-sx,ey=py+o.h*0.8-sy;o.ln.style.width=(k?Math.hypot(ex,ey):0).toFixed(1)+'px';o.ln.style.transform='translate('+sx.toFixed(1)+'px,'+sy.toFixed(1)+'px) rotate('+Math.atan2(ey,ex).toFixed(4)+'rad)';}o.el.style.transform='translate('+(sx-o.w/2).toFixed(1)+'px,'+(sy-o.h/2).toFixed(1)+'px)';}}
+    if(ok!==o.vis){o.vis=ok;o.el.style.visibility=ok?'visible':'hidden';if(o.ln)o.ln.style.visibility=o.el.style.visibility;}}}
 
 // ---- 選一條滑道／纜車：地圖上標黃、清單展開；按上面的大按鈕就從它的起點滑 ----
 const I=D.info||{},MARKS=I['地標']||[],OFF=I['官方數字名']||'官方',nf=v=>Number(v).toLocaleString(),dg=v=>(+v).toFixed(1).replace(/\.0$/,'')+'°';
@@ -1701,7 +1704,7 @@ function buildPanel(){const h=[],ZHD={easy:'初級',intermediate:'中級',advanc
   $('go').onclick=primary;if($('pback'))$('pback').onclick=leave;
   }
 // 名牌：地標、有編號的滑道（點了＝選它）、纜車、山頂、你在哪
-MARKS.forEach((k,mi)=>{const [x,y]=k['位置'],o=mkLabel('mk',k['名'],x,terrainH(x,-y)+(k['高']||8)+4,-y,2000,()=>{focusMark(mi);canvas.focus({preventScroll:true});});o.mi=mi;});
+MARKS.forEach((k,mi)=>{const [x,y]=k['位置'],o=mkLabel('mk',k['名'],x,terrainH(x,-y)+(k['高']||8)+4,-y,950-mi,()=>{focusMark(mi);canvas.focus({preventScroll:true});});o.mi=mi;o.ln=document.createElement('i');o.ln.className='ld';lbEl.prepend(o.ln);});
 courses.forEach((c,ci)=>{if(c.sub||c.total<MINSIGN)return;const k=(c.n*0.42)|0,o=mkLabel('',c.short,c.x[k],terrainH(c.x[k],c.z[k])+6,c.z[k],1000+c.total/10,()=>{select(ci,false);canvas.focus({preventScroll:true});});o.ci=ci;o.el.style.background=DIFF[c.diff];});
 lifts.forEach((l,li)=>{liftPoint(l,l.total*(0.3+0.12*(li%3)),_lp);const o=mkLabel('lf',l.zh,_lp.x,_lp.y+3,_lp.z,100+l.total/100,()=>{focusLift(li);canvas.focus({preventScroll:true});});o.li=li;});
 {const pk=D.peak;mkLabel('pk',pk.name+' '+pk.ele+' m',pk.x,terrainH(pk.x,-pk.y)+18,-pk.y,900);}
