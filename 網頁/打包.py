@@ -258,11 +258,10 @@ def build(R):
     for k in G.get("跳台", []):
         if k[0] not in names:
             print("  注意：跳台寫的滑道「%s」不是主線滑道，略過" % k[0])
-    title = G.get("遊戲名", R.name)
     info.pop("地點標籤出處", None)              # 舊介紹頁的地點標籤已經拿掉
     if isinstance(info.get("基地"), dict):
         info["基地"].pop("視角", None)
-    D = dict(name=R.name, title=title, meta=META, H=b64(h16), trees=b64(tb), ntree=int(len(T)), surf=surf_url,
+    D = dict(name=R.name, meta=META, H=b64(h16), trees=b64(tb), ntree=int(len(T)), surf=surf_url,
              courses=courses, lifts=lifts, buildings=blds, roads=roads,
              peak=dict(name=pk["name"], x=pk["xyz"][0], y=pk["xyz"][1], ele=pk["ele"], src=pk_src),
              game=dict(start=start, kickers=[k for k in G.get("跳台", []) if k[0] in names],
@@ -276,7 +275,7 @@ def build(R):
     stats = [{"v": str(len(MAIN)), "u": "條", "n": "滑道"}, {"v": str(len(ls)), "u": "條", "n": "纜車"},
              {"v": num(max(zt) - min(zb)), "u": "m", "n": "高低差"}, {"v": num(max(c["ml"] for c in MAIN)), "u": "m", "n": "最長的滑道"}]
     full = R.cfg.get("全名", "")
-    card = {"id": R.code, "name": R.name, "game": title, "orig": full if full and full != R.name else "", "place": R.cfg.get("地點", ""),
+    card = {"id": R.code, "name": R.name, "orig": full if full and full != R.name else "", "place": R.cfg.get("地點", ""),
             "note": CONF.get("備註", {}).get(R.name, ""), "img": "" if ONE else card_image(R), "stats": stats}
     print("%s：高程 %d 格（一階 %.2f m）、樹 %d 棵、滑道 %d 條（另有支線／連絡道 %d 段）、纜車 %d、建築 %d%s%s" % (
         R.name, h16.size, 1.0 / ZK, len(T), len(MAIN), len(courses) - len(MAIN), len(lifts), len(blds),
@@ -293,15 +292,15 @@ def build_machine(R):
     def enc(*p):
         return base64.b64encode(open(os.path.join(R.dir, *p), "rb").read()).decode("ascii")
     info = json.load(open(os.path.join(R.dir, "內容.json"), encoding="utf-8")); info.pop("說明", None)
-    c = R.cfg; title = c.get("遊戲名", R.name)
-    D = dict(kind="machine", name=R.name, title=title, cfg={k: c[k] for k in ("查到", "台灣", "推定", "假設")}, info=info,
+    c = R.cfg
+    D = dict(kind="machine", name=R.name, cfg={k: c[k] for k in ("查到", "台灣", "推定", "假設")}, info=info,
              glb=enc("build", "machine.glb"), tex={f: "data:image/jpeg;base64," + enc("貼圖", f) for f in ("雪毯.jpg", "後牆.jpg", "壁畫.jpg")})
     k, t = c["查到"], c["台灣"]
     stats = [{"v": "%d–%d" % tuple(t["坡度"]), "u": "°", "n": "坡度可調"}, {"v": str(t["時速"][1]), "u": "km/h", "n": "雪毯最快"},
              {"v": "%g" % k["可滑長"], "u": "m", "n": "雪毯長"}, {"v": "%g" % k["可滑寬"], "u": "m", "n": "雪毯寬"}]
     MACHINE.append(R)
     print("%s：滑雪機，模型 %.2f MB" % (R.name, len(D["glb"]) / 1e6))
-    return D, {"id": R.code, "name": R.name, "game": title, "orig": c.get("全名", ""), "place": c.get("地點", ""),
+    return D, {"id": R.code, "name": R.name, "orig": c.get("全名", ""), "place": c.get("地點", ""),
                "note": CONF.get("備註", {}).get(R.name, ""), "img": "" if ONE else card_image(R), "stats": stats}
 
 

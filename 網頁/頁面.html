@@ -98,7 +98,6 @@ body{height:100vh;min-height:400px;position:relative}
 #panel .back{border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:600 12px/1 inherit;font-family:inherit;padding:7px 10px;cursor:pointer;margin-bottom:8px}
 #panel .back:hover{background:rgba(255,255,255,.24)}
 #panel kbd{font:600 10px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.2);border-radius:4px;padding:2px 5px;margin:0 1px}
-#panel .gn{font-size:12px;font-weight:700;color:#ff9a57;letter-spacing:1px}
 #panel h1{margin:0;font-size:24px;letter-spacing:1px}
 #panel .og{font-size:12px;opacity:.7}
 #panel .tg{margin:8px 0 10px;opacity:.92}
@@ -228,7 +227,7 @@ async function show(id){
   if(ctl){ctl.abort();ctl=null;}
   cur=id;setHash(id);stage.innerHTML=TPL;stage.className='';
   if(!id){stage.hidden=true;pick.hidden=false;document.title=SITE.title+' '+SITE.en;return;}
-  const r=RS.find(r=>r.id===id);pick.hidden=true;stage.hidden=false;document.title=(r.game||r.name)+'｜'+SITE.title;
+  const r=RS.find(r=>r.id===id);pick.hidden=true;stage.hidden=false;document.title=r.name+'｜'+SITE.title;
   busy=true;ctl=new AbortController();
   try{const D=await getData(r);await (D.kind==='machine'?machine:run)(D,ctl.signal);}
   catch(e){console.error(e);fail('載入時出錯：'+(e&&e.message?e.message:e));}
@@ -1163,7 +1162,7 @@ function focusLift(li){selL=li===selL?-1:li;sel=selM=-1;mark();
 function buildPanel(){const h=[],ZHD={easy:'初級',intermediate:'中級',advanced:'上級'},ps=a=>(a||[]).map(s=>'<p>'+esc(s)+'</p>').join(''),ul=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
   const row=(c,ci)=>'<button class="row" data-ci="'+ci+'"><i style="background:'+DIFF[c.diff]+'"></i>'+esc(c.dn||c.name)+'<span>'+(c.official?'':'≈')+nf(c.len)+' m・'+dg(c.avg)+'</span></button>';
   if(!ONE)h.push('<button class="back" id="pback">← 回首頁 <kbd>H</kbd></button>');
-  h.push('<div class="gn">'+esc(D.title||'')+'</div><h1>'+esc(I['標題']||D.name)+'</h1>');
+  h.push('<h1>'+esc(I['標題']||D.name)+'</h1>');
   if(I['原名']||I['地點'])h.push('<div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div>');
   if(I['標語'])h.push('<p class="tg">'+esc(I['標語'])+'</p>');
   h.push('<div id="act"><button class="go" id="go"></button></div>');

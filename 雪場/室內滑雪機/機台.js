@@ -214,7 +214,7 @@ function nextCam(){if(free)free=false;else camMode=(camMode+1)%4;toast(VN[camMod
 // 右欄：跟其他雪場同一個順序（回首頁、名稱、開始滑、數字、介紹、清單、出處）
 {const h=[],ul=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
  if(!ONE)h.push('<button class="back" id="pback">← 回首頁 <kbd>H</kbd></button>');
- h.push('<div class="gn">'+esc(D.title||'')+'</div><h1>'+esc(I['標題']||D.name)+'</h1><div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div><p class="tg">'+esc(I['標語']||'')+'</p>');
+ h.push('<h1>'+esc(I['標題']||D.name)+'</h1><div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div><p class="tg">'+esc(I['標語']||'')+'</p>');
  h.push('<div id="act"><button class="go" id="go"></button><button class="alt" id="bstr"></button></div>');
  h.push('<p class="hint">看整台：拖曳轉視角・滾輪縮放<br>滑雪：<kbd>←</kbd><kbd>→</kbd> 轉彎　<kbd>↑</kbd> 加速　<kbd>↓</kbd> 煞車　<kbd>空白鍵</kbd> 跳　<kbd>E</kbd> 開機／停機<br><kbd>1</kbd><kbd>2</kbd> 坡度　<kbd>3</kbd><kbd>4</kbd> 雪毯速度　<kbd>M</kbd> 看整台 ⇄ 滑雪　<kbd>B</kbd> 換板　<kbd>?</kbd> 全部按鍵</p>');
  h.push('<div id="chips">'+(I['重點數字']||[]).map(s=>'<div><b>'+esc(s['值'])+'<i>'+esc(s['單位']||'')+'</i></b><span>'+esc(s['名'])+(s['出處']?'・'+esc(s['出處']):'')+'</span></div>').join('')+'</div>');
