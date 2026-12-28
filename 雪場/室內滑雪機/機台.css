@@ -1,0 +1,28 @@
+/* 室內滑雪機：只補其他雪場沒有的東西（.mc 只有進到滑雪機時才掛在 #stage 上） */
+.mc #mini{width:112px;height:150px;border-radius:10px}
+.mc #bar{top:172px}.mc #bar button{width:112px}
+.mc #course{font-variant-numeric:tabular-nums}
+.mc #speed{left:12px;bottom:12px;background:rgba(14,30,54,.66);border-radius:12px;padding:6px 12px 7px}.mc #speed b{font-size:44px}
+.mc #stats{left:12px;bottom:78px;background:rgba(14,30,54,.66);border-radius:10px;padding:5px 11px}.mc #stats em{opacity:.85}
+.mc #toast{text-align:center;line-height:1.45;white-space:pre-line;width:max-content;max-width:92vw;top:17%}
+.mc #toast.res{background:rgba(14,30,54,.8);border-radius:14px;padding:14px 24px;font-size:20px}
+.mc #charge{bottom:84px}.mc #tj{bottom:78px}.mc #tb{bottom:78px}.mc #thint{bottom:158px}
+#rc{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;align-items:stretch;z-index:2}
+.look #rc{left:calc(50% - 190px)}.look #rcgo{display:none}
+#rc .g{display:flex;align-items:center;background:rgba(14,30,54,.78);border-radius:12px;padding:5px}
+#rc .g div{min-width:74px;text-align:center;font-size:11px;line-height:1.25}
+#rc .g b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+#rc .g b i{font-style:normal;font-size:11px;font-weight:500;margin-left:2px}
+#rc .g button{width:38px;height:42px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font:700 20px/1 inherit;font-family:inherit;cursor:pointer}
+#rc small{display:block;font:600 9px/1 ui-monospace,Menlo,monospace;opacity:.8;margin-top:3px}
+#rc .g button:hover{background:rgba(255,255,255,.3)}
+#rcgo{border:0;border-radius:12px;background:#f06a1d;color:#fff;font:700 17px/1 inherit;font-family:inherit;padding:0 18px;cursor:pointer;white-space:nowrap}
+#rcgo.stop{background:#d8362a}
+.mc #labels svg{position:absolute;inset:0;width:100%;height:100%}
+.pt{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/1.2 inherit;font-family:inherit;color:#fff;background:rgba(16,32,58,.9);border:0;border-radius:6px;padding:5px 8px;pointer-events:auto;cursor:pointer}
+.pt.sel{background:#ff6a1f}
+#act .alt{border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font:700 13px/1 inherit;font-family:inherit;padding:0 14px;cursor:pointer;white-space:nowrap}
+#act .alt.on{background:#ffd23f;color:#12233d}
+@media (max-width:760px){#rc{gap:5px}#rc .g div{min-width:56px}#rc .g button{width:32px}#rc small{display:none}#rcgo{padding:0 12px;font-size:15px}.mc #speed{left:8px;bottom:70px;padding:4px 9px 5px}.mc #speed b{font-size:30px}.mc #stats{left:8px;bottom:118px}.pt{font-size:10px;padding:3px 5px}.mc #mini{width:84px;height:112px}.mc #bar{top:134px}.mc #bar button{width:84px}.mc #bar button kbd{display:none}.mc #bar button{justify-content:center}.mc #toast{font-size:19px}}
+@media (max-width:720px){.look #rc{left:50%;bottom:calc(46% + 8px)}}
+@media (max-height:520px){.mc #mini{width:66px;height:88px}.mc #bar{top:108px;grid-template-columns:auto auto auto;gap:4px}.mc #bar button{width:78px;height:25px;padding:0 6px}.mc #bar button kbd{display:none}.mc #stats{display:none}}

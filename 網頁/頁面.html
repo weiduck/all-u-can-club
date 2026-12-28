@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>一路滑到掛 All You Can Run</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d2ee;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -50,29 +51,33 @@ body{height:100vh;min-height:400px;position:relative}
 #touch button{position:absolute;pointer-events:auto;border:2px solid rgba(255,255,255,.85);background:rgba(14,30,54,.4);color:#fff;font:700 16px/1 inherit;font-family:inherit;border-radius:50%;width:66px;height:66px}
 #tj{right:18px;bottom:22px}#tb{right:96px;bottom:14px;width:54px!important;height:54px!important;font-size:14px!important}
 #thint{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:12px;opacity:.85;white-space:nowrap}
-/* ---- 選雪場 ---- */
+/* ---- 首頁：全部雪場一個畫面看完，一張圖一座 ---- */
 #pick[hidden],#stage[hidden]{display:none}
-#pick{position:absolute;inset:0;overflow:auto;background:#f4f7fb;color:#10243e;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-#pick .in{max-width:1040px;margin:0 auto;padding:36px 20px 44px}
-#pick h1{margin:0;font-size:40px;letter-spacing:2px;font-weight:800}
-#pick h1 small{display:block;font-size:13px;letter-spacing:3px;color:#e8590c;font-weight:700;margin-bottom:6px;text-transform:uppercase}
-#pick .sub{margin:10px 0 24px;font-size:15px;line-height:1.7;color:#52647e;max-width:660px}
-#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-.rc{display:block;text-align:left;border:1px solid #e1e8f0;border-radius:16px;background:#fff;overflow:hidden;cursor:pointer;padding:0;font:inherit;color:inherit;box-shadow:0 2px 10px rgba(16,36,62,.06);transition:transform .15s,box-shadow .15s}
-.rc:hover,.rc:focus-visible{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,36,62,.14);outline:none}
-.rc img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;background:#dfe9f5}
-.rc .bd{padding:12px 16px 14px}
-.rc .pl{font-size:12px;color:#8695a8}
-.rc .nm{font-size:22px;font-weight:800;margin:2px 0}
-.rc .og{font-size:12px;color:#52647e}
-.rc .nt{font-size:12px;color:#e8590c;margin-top:4px;font-weight:600}
-.rc .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;border-top:1px solid #e1e8f0;padding-top:10px}
-.rc .st b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.rc .st b i{font-style:normal;font-size:11px;font-weight:500;color:#8695a8;margin-left:2px}
-.rc .st span{font-size:11px;color:#8695a8}
-.rc.off{opacity:.55;cursor:default}
-.rc.off:hover{transform:none;box-shadow:0 2px 10px rgba(16,36,62,.06)}
-#foot{margin-top:22px;font-size:12px;line-height:1.7;color:#8695a8}
+#pick{position:absolute;inset:0;overflow:auto;background:#0d1b30;color:#fff;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#pick .in{min-height:100%;display:flex;flex-direction:column;gap:12px;padding:16px 18px 12px}
+#pick header{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
+#pick h1{margin:0;font-size:30px;letter-spacing:2px;font-weight:800;line-height:1.1}
+#pick h1 small{font-size:12px;letter-spacing:3px;color:#ff9a57;font-weight:700;margin-left:12px;text-transform:uppercase}
+#psub{margin:0;font-size:13.5px;line-height:1.5;color:#b9c8dc}
+#psub kbd{font:700 11px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.16);color:#fff;border-radius:4px;padding:3px 6px;margin:0 2px}
+#grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(150px,1fr);gap:12px}
+.rc{position:relative;display:flex;align-items:flex-end;text-align:left;border:0;border-radius:14px;background:#22344f;overflow:hidden;cursor:pointer;padding:0;font:inherit;color:#fff;min-width:0}
+.rc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(1.1) contrast(1.06);transition:transform .35s}
+.rc::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,20,38,.9) 0,rgba(8,20,38,.62) 34%,rgba(8,20,38,0) 68%)}
+.rc:hover img,.rc:focus-visible img{transform:scale(1.045)}
+.rc:hover,.rc:focus-visible{outline:3px solid #ff7d33;outline-offset:-3px}
+.rc .no{position:absolute;left:10px;top:10px;z-index:1;font:700 13px/1 ui-monospace,Menlo,monospace;background:rgba(8,20,38,.72);border-radius:6px;padding:5px 8px}
+.rc .nt{position:absolute;right:10px;top:10px;z-index:1;font-size:11.5px;font-weight:700;background:#e8590c;border-radius:6px;padding:4px 8px}
+.rc .bd{position:relative;z-index:1;padding:12px 14px 13px;width:100%}
+.rc .nm{font-size:23px;font-weight:800;line-height:1.2;letter-spacing:.5px}
+.rc .pl{font-size:12px;opacity:.82;margin-top:2px}
+.rc .st{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:7px;font-size:12px;font-variant-numeric:tabular-nums}
+.rc .st span{opacity:.8}.rc .st b{font-size:14px;margin-left:4px}.rc .st i{font-style:normal;font-weight:500;font-size:11px;margin-left:1px}
+.rc.off{opacity:.5;cursor:default}
+#foot{font-size:11px;line-height:1.6;color:#8ea0b8}
+@media (max-width:700px){#pick .in{padding:12px 10px 10px;gap:9px}#pick h1{font-size:24px}#pick h1 small{margin-left:8px;font-size:10px;letter-spacing:2px}#psub{font-size:12px}#psub .kh{display:none}#grid{grid-template-columns:repeat(2,1fr);gap:8px}.rc .bd{padding:9px 10px 10px}.rc .nm{font-size:17px}.rc .pl{font-size:11px}.rc .st{gap:0 9px;font-size:11px;margin-top:4px}.rc .st b{font-size:12px;margin-left:2px}.rc .st div:nth-child(n+3){display:none}.rc .no{display:none}.rc .nt{left:8px;right:auto;top:8px;font-size:10.5px}}
+@media (min-width:701px) and (max-width:1050px){.rc .st div:nth-child(n+4){display:none}}
+@media (min-width:701px) and (max-height:560px){#foot{display:none}.rc .nm{font-size:19px}}
 /* ---- 一座雪場：地圖（.look）和滑雪共用同一個 3D 場景 ---- */
 #stage{position:absolute;inset:0;overflow:hidden}
 #labels{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;display:none}
@@ -121,7 +126,7 @@ body{height:100vh;min-height:400px;position:relative}
 #panel li{margin:4px 0}
 #panel .fine{font-size:11px;opacity:.62}
 @media (max-width:720px){
-  #grid{grid-template-columns:1fr}#pick h1{font-size:30px}
+  
   #stage.look #c{width:100%;height:54%}#stage.look #labels{right:0;bottom:46%}
   #panel{top:auto;left:0;width:auto;height:46%;border-radius:14px 14px 0 0}
   #stage.look #toast{left:50%;top:8%}
@@ -130,10 +135,11 @@ body{height:100vh;min-height:400px;position:relative}
 @media (max-width:560px){#bar button{width:auto;min-width:52px;white-space:nowrap;justify-content:center}#bar button kbd{display:none}#mini{width:96px;height:96px}#bar{top:116px}#speed b{font-size:42px}#body{width:128px}#bodyc{width:116px;height:87px}#body.big{width:236px;font-size:13px}#body.big #bodyc{width:220px;height:165px}}
 @media (max-height:640px){#body:not(.big){right:148px;bottom:60px}}
 @media (max-height:520px){#mini{width:96px;height:96px}#bar{top:116px;display:grid;grid-template-columns:auto auto;gap:4px 6px}#bar button{height:26px;width:108px}#body:not(.big){right:246px}}
+/*__滑雪機樣式__*/
 </style>
 </head>
 <body>
-<div id="pick" hidden><div class="in"><h1 id="ptitle"></h1><p class="sub" id="psub"></p><div id="grid"></div><div id="foot"></div></div></div>
+<div id="pick" hidden><div class="in"><header><h1 id="ptitle"></h1><p id="psub"></p></header><div id="grid"></div><div id="foot"></div></div></div>
 <div id="stage" hidden>
 <canvas id="c" tabindex="0"></canvas>
 <div id="labels"></div>
@@ -195,13 +201,17 @@ const stage=$('stage'),pick=$('pick'),TPL=stage.innerHTML;
 let cur=null,ctl=null,busy=false,hashOK=false;
 
 // ---- 選雪場 ----
-$('ptitle').innerHTML='<small>'+esc(SITE.en)+'</small>'+esc(SITE.title);
-$('psub').textContent=SITE.sub||'';$('foot').innerHTML=(SITE.foot||[]).map(esc).join('<br>');
-RS.forEach(r=>{const b=document.createElement('button');b.className='rc'+(r.off?' off':'');b.id='card-'+r.id;
-  b.innerHTML=(r.img?'<img alt="" src="'+r.img+'">':'')+'<div class="bd"><div class="pl">'+esc(r.place)+'</div><div class="nm">'+esc(r.name)+'</div><div class="og">'+esc(r.orig)+'</div>'
-    +(r.note?'<div class="nt">'+esc(r.note)+'</div>':'')+(r.off?'<div class="nt">'+esc(r.off)+'</div>':'')
-    +'<div class="st">'+(r.stats||[]).map(s=>'<div><b>'+esc(s.v)+'<i>'+esc(s.u)+'</i></b><span>'+esc(s.n)+'</span></div>').join('')+'</div></div>';
+$('ptitle').innerHTML=esc(SITE.title)+'<small>'+esc(SITE.en)+'</small>';
+$('psub').innerHTML=esc(SITE.sub||'')+'<span class="kh">　按 <kbd>1</kbd>–<kbd>'+Math.min(9,RS.length)+'</kbd> 直接進去</span>';$('foot').textContent=(SITE.foot||[]).join('');
+RS.forEach((r,i)=>{const b=document.createElement('button');b.className='rc'+(r.off?' off':'');b.id='card-'+r.id;
+  b.innerHTML=(r.img?'<img alt="" src="'+r.img+'">':'')+(i<9?'<span class="no">'+(i+1)+'</span>':'')+(r.off||r.note?'<span class="nt">'+esc(r.off||r.note)+'</span>':'')
+    +'<div class="bd"><div class="nm">'+esc(r.name)+'</div><div class="pl">'+esc(r.place)+'</div><div class="st">'+(r.stats||[]).map(s=>'<div><span>'+esc(s.n)+'</span><b>'+esc(s.v)+'<i>'+esc(s.u)+'</i></b></div>').join('')+'</div></div>';
   if(r.off)b.disabled=true;else b.onclick=()=>show(r.id);$('grid').appendChild(b);});
+// 首頁的按鍵：數字＝直接進去，方向鍵＝換一張（Enter 進去）
+addEventListener('keydown',e=>{if(pick.hidden||busy||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  const m=/^(?:Digit|Numpad)([1-9])$/.exec(e.code),r=m&&RS[m[1]-1];if(r){if(!r.off){e.preventDefault();e.stopImmediatePropagation();show(r.id);}return;}
+  const c=[...document.querySelectorAll('.rc:not(.off)')],i=c.indexOf(document.activeElement),w=getComputedStyle($('grid')).gridTemplateColumns.split(' ').length,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:w,ArrowUp:-w}[e.code];
+  if(d){e.preventDefault();const n=i<0?0:i+d;if(c[n])c[n].focus();}});
 
 // ---- 換頁：網址 # 後面是雪場代號；空的＝選雪場 ----
 const valid=h=>RS.some(r=>r.id===h&&!r.off)?h:(ONE?RS[0].id:'');
@@ -218,7 +228,7 @@ async function show(id){
   if(!id){stage.hidden=true;pick.hidden=false;document.title=SITE.title+' '+SITE.en;return;}
   const r=RS.find(r=>r.id===id);pick.hidden=true;stage.hidden=false;document.title=(r.game||r.name)+'｜'+SITE.title;
   busy=true;ctl=new AbortController();
-  try{const D=await getData(r);await run(D,ctl.signal);}
+  try{const D=await getData(r);await (D.kind==='machine'?machine:run)(D,ctl.signal);}
   catch(e){console.error(e);fail('載入時出錯：'+(e&&e.message?e.message:e));}
   busy=false;
   if(hashOK){const w=valid(hashId());if(w!==cur)show(w);}
@@ -228,6 +238,7 @@ let bodyLib=null;
 addEventListener('hashchange',()=>{const w=valid(hashId());if(w!==cur)show(w);});
 show(valid(hashId()));
 
+/*__滑雪機__*/
 // ================= 一座雪場 =================
 // SIG：離開這座雪場時會收到 abort，所有掛在視窗上的監聽、畫面迴圈、聲音、3D 繪圖都跟著收掉
 async function run(D,SIG){

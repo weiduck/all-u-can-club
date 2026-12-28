@@ -4,11 +4,13 @@ USAGE = """用法（一律從 /tmp 跑）：
   cd /tmp && python3 -I <專案>/網頁/打包.py 栂池高原          只包一座（沒有選雪場那一頁）→ 雪場/栂池高原/網頁/index.html
 選項：
   --輸出=路徑/index.html   寫到別的地方
-  --分檔                   每座雪場的資料另存 <代號>.js，點了才讀（index.html 很小；對話裡的頁面用這個）
-  --上限MB=4.8             分檔時整個資料夾的大小上限；照順序放，放不下的雪場卡片變灰
+  --分檔                   每座雪場的資料另存 <代號>.js，點了才讀（index.html 很小；公開版用這個）
+  --資料網址=https://…/    資料檔不另存，改從這個網址讀（對話裡的頁面用這個：一頁上限 5 MB，六座放不下；指到公開版那幾個 .js）
+  --版型=路徑              用別份 頁面.html（預設＝網頁/頁面.html）
   --圖寬=720               選雪場卡片上那張圖的寬度（像素）
   --不放=雪場名            這幾座（逗號分開）只留一張灰色卡片，不放圖也不放資料；公開版用（docs/）
   --不放原因=文字          灰色卡片上寫的原因（沒寫＝「這一版沒有放」）
+設定.json「類型」寫「滑雪機」的（室內滑雪機）走 build_machine：沒有地形，讀 build/machine.glb、貼圖/、機台.js、機台.css。
 每座雪場讀：雪場/<名稱>/設定.json（「遊戲」那一段）、內容.json（介紹文字）、build/（地形、樹、滑道、纜車）、預覽圖/01_*。
 選雪場那一頁的文字和順序：網頁/首頁.json。"""
 import sys, os
@@ -27,7 +29,7 @@ for a in sys.argv[1:]:
         print(USAGE); sys.exit(0)
     if a.startswith("--"):
         k, _, v = a[2:].partition("=")
-        if k not in ("輸出", "分檔", "上限MB", "圖寬", "不放", "不放原因"):
+        if k not in ("輸出", "分檔", "資料網址", "版型", "圖寬", "不放", "不放原因"):
             sys.exit("不認得的選項 --%s\n\n%s" % (k, USAGE))
         OPT[k] = v or True
     else:
@@ -46,7 +48,7 @@ for n in SKIP:
     if n not in NAMES or ONE:
         sys.exit("--不放 寫的「%s」不在這次要包的雪場裡（只包一座時不能用 --不放）。" % n)
 SPLIT = bool(OPT.get("分檔"))
-LIMIT = float(OPT["上限MB"]) * 1e6 if isinstance(OPT.get("上限MB"), str) else None
+DATA_URL = OPT["資料網址"].rstrip("/") + "/" if isinstance(OPT.get("資料網址"), str) else None
 IMG_W = int(OPT["圖寬"]) if isinstance(OPT.get("圖寬"), str) else 720
 OUT = os.path.abspath(OPT["輸出"]) if isinstance(OPT.get("輸出"), str) else \
     os.path.join(resort.load(NAMES[0]).dir, "網頁", "index.html") if ONE else os.path.join(HERE, "index.html")
@@ -80,16 +82,19 @@ def flat(pts, nd=1, step=1, dims=2):
 
 
 def card_image(R):
+    """首頁那張圖：首頁.json「圖」指定用哪一張預覽圖（檔名開頭，例如 "03"），沒寫用 01。"""
     d = R.previews
-    fs = sorted(f for f in os.listdir(d) if f.startswith("01_") and f.lower().endswith((".jpg", ".jpeg", ".png"))) if os.path.isdir(d) else []
+    k = CONF.get("圖", {}).get(R.name, "01") + "_"
+    fs = sorted(f for f in os.listdir(d) if f.startswith(k) and f.lower().endswith((".jpg", ".jpeg", ".png"))) if os.path.isdir(d) else []
     if not fs:
         return ""
     im = Image.open(os.path.join(d, fs[0])).convert("RGB")
     w, h = im.size
-    im = im.crop((0, int(h * 0.11), w, int(h * 0.91)))      # 切掉預覽圖上面的標題和下面的圖例，卡片自己有字
+    if R.cfg.get("類型") != "滑雪機":
+        im = im.crop((int(w * 0.02), int(h * 0.12), int(w * 0.98), int(h * 0.90)))      # 切掉預覽圖上面的標題和下面的圖例，卡片自己有字
     im = im.resize((IMG_W, int(round(IMG_W * im.size[1] / float(im.size[0])))), Image.LANCZOS)
     b = io.BytesIO()
-    im.save(b, "JPEG", quality=78, optimize=True, progressive=True)
+    im.save(b, "JPEG", quality=80, optimize=True, progressive=True)
     return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode("ascii")
 
 
@@ -279,8 +284,46 @@ def build(R):
     return D, card
 
 
-tpl = open(os.path.join(HERE, "頁面.html"), encoding="utf-8").read()
+
+MACHINE = []                                    # 這次有包到的滑雪機（目前只有一台）
+
+
+def build_machine(R):
+    """室內滑雪機 → (D, 卡片)。D＝模型（glb）、貼圖、尺寸、介紹文字；程式在 機台.js，貼進 頁面.html。"""
+    def enc(*p):
+        return base64.b64encode(open(os.path.join(R.dir, *p), "rb").read()).decode("ascii")
+    info = json.load(open(os.path.join(R.dir, "內容.json"), encoding="utf-8")); info.pop("說明", None)
+    c = R.cfg; title = c.get("遊戲名", R.name)
+    D = dict(kind="machine", name=R.name, title=title, cfg={k: c[k] for k in ("查到", "台灣", "推定", "假設")}, info=info,
+             glb=enc("build", "machine.glb"), tex={f: "data:image/jpeg;base64," + enc("貼圖", f) for f in ("雪毯.jpg", "後牆.jpg", "壁畫.jpg")})
+    k, t = c["查到"], c["台灣"]
+    stats = [{"v": "%d–%d" % tuple(t["坡度"]), "u": "°", "n": "坡度可調"}, {"v": str(t["時速"][1]), "u": "km/h", "n": "雪毯最快"},
+             {"v": "%g" % k["可滑長"], "u": "m", "n": "雪毯長"}, {"v": "%g" % k["可滑寬"], "u": "m", "n": "雪毯寬"}]
+    MACHINE.append(R)
+    print("%s：滑雪機，模型 %.2f MB" % (R.name, len(D["glb"]) / 1e6))
+    return D, {"id": R.code, "name": R.name, "game": title, "orig": c.get("全名", ""), "place": c.get("地點", ""),
+               "note": CONF.get("備註", {}).get(R.name, ""), "img": "" if ONE else card_image(R), "stats": stats}
+
+
+def machine_code(tpl):
+    """機台.js 裡三個 /*＋…＋*/ 換成 頁面.html 的原文（人、板子手感、體感只有一份）。"""
+    js = open(os.path.join(MACHINE[0].dir, "機台.js"), encoding="utf-8").read()
+    def cut(a, b, keep_b=False):
+        assert tpl.count(a) == 1, "頁面.html 找不到「%s」，機台.js 要共用的那一段對不上了" % a
+        i = tpl.index(a); j = tpl.index(b, i)
+        return tpl[i:j + (len(b) if keep_b else 0)]
+    for k, v in (("滑雪者", cut("// ================= 滑雪者 =================", "pose(0.15,0,0);", True)),
+                 ("板子", cut("const GEAR={board:", "SKI=false;", True)),
+                 ("體感", cut("// ================= 體感（鏡頭看身體） =================", "// ================= 鏡頭與畫面更新"))):
+        m = "/*＋%s＋*/" % k
+        i = js.index("\n" + m) + 1                                 # 檔頭說明裡也寫到這三個記號，只換自己一行的那個
+        js = js[:i] + v + js[i + len(m):]
+    return js
+
+
+tpl = open(OPT["版型"] if isinstance(OPT.get("版型"), str) else os.path.join(HERE, "頁面.html"), encoding="utf-8").read()
 assert tpl.count("/*__SITE__*/") == 1 and tpl.count("<!--__DATA__-->") == 1, "頁面.html 裡 /*__SITE__*/ 和 <!--__DATA__--> 應該各剛好一處"
+assert tpl.count("/*__滑雪機__*/") == 1 and tpl.count("/*__滑雪機樣式__*/") == 1, "頁面.html 裡滑雪機的兩個記號應該各剛好一處"
 os.makedirs(OUTDIR, exist_ok=True)
 cards, blobs, codes = [], [], set()
 for n in NAMES:
@@ -288,28 +331,28 @@ for n in NAMES:
     if R.code in codes:
         sys.exit("代號「%s」重複了（%s）。每座雪場的 設定.json「代號」要不一樣。" % (R.code, n))
     codes.add(R.code)
-    D, card = build(R)
+    D, card = (build_machine if R.cfg.get("類型") == "滑雪機" else build)(R)
     if n in SKIP:                               # 指定不放：卡片留著（灰色、寫原因），圖和資料都不放
         card["off"] = SKIP_WHY; card["img"] = ""
     cards.append(card); blobs.append(emb(D))
 
+has = bool(MACHINE) and MACHINE[0].name not in SKIP
+tpl = tpl.replace("/*__滑雪機__*/", machine_code(tpl) if has else "const machine=null;").replace("/*__滑雪機樣式__*/", open(os.path.join(MACHINE[0].dir, "機台.css"), encoding="utf-8").read() if has else "")
 inline, written = [], []
-if SPLIT:
+if DATA_URL:
+    for c in cards:
+        if not c.get("off"):
+            c["src"] = DATA_URL + c["id"] + ".js"
+elif SPLIT:
     for c in ALL:                               # 先清掉上次包的資料檔（只清「<雪場代號>.js」）
         p = os.path.join(OUTDIR, resort.load(c).code + ".js")
         if os.path.isfile(p):
             os.remove(p)
-    OFF = "這裡放不下，請開完整版"
-    used = len(tpl.encode("utf-8")) + sum(len(emb(c).encode("utf-8")) + len(OFF.encode("utf-8")) + 12 for c in cards) + 600
     for c, blob in zip(cards, blobs):
         if c.get("off"):
             continue
         js = '(window.AYCR=window.AYCR||{})[%s]=%s;\n' % (json.dumps(c["id"]), blob)
         size = len(js.encode("utf-8"))
-        if LIMIT is not None and used + size > LIMIT:
-            c["off"] = OFF
-            continue
-        used += size
         c["src"] = c["id"] + ".js"
         open(os.path.join(OUTDIR, c["src"]), "w", encoding="utf-8").write(js)
         written.append((c["src"], size))
@@ -324,6 +367,6 @@ for f, s in written:
     print("   %s　%.2f MB" % (f, s / 1e6))
 off = [c["name"] for c in cards if c.get("off")]
 if off:
-    print("   卡片變灰的（放不下或指定不放）：%s" % "、".join(off))
+    print("   卡片變灰的（指定不放）：%s" % "、".join(off))
 if SPLIT:
     print("   資料夾合計 %.2f MB" % ((os.path.getsize(OUT) + sum(s for _, s in written)) / 1e6))

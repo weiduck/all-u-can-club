@@ -40,6 +40,8 @@ jobs = [
     ("photo17", 17, "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", "jpg", "photo"),
     ("std", 16, "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", "png", "ref"),
 ]
+if R.cfg.get("細高程") == "DEM5A":     # 小雪場用：雷射測的 5 m 高程（要先查那一帶有沒有；夏油沒有）。缺格（多半是水面）02 會用 10 m 的補
+    jobs.insert(1, ("dem5a", 15, "https://cyberjapandata.gsi.go.jp/xyz/dem5a/{z}/{x}/{y}.txt", "txt", "dem"))
 if SOURCE == "台灣內政部":          # 台灣：內政部 20 m 數值地形＋國土測繪中心正射影像，轉成同樣的瓦片格式（流程/taiwan.py）
     import taiwan
     taiwan.download(R)
@@ -59,6 +61,10 @@ for name, z, tpl, ext, sub in jobs:
                 bad += 1
             time.sleep(0.05)
     print(name, "z", z, "x", int(x0), int(x1), "y", int(y0), int(y1), "成功", ok, "失敗", bad)
+
+if R.cfg.get("建築來源") == "國土地理院向量圖":      # OpenStreetMap 沒有畫建築的小雪場：建築、道路改用國土地理院的向量圖
+    import 地理院向量圖
+    地理院向量圖.download(R)
 
 # ---------- OpenStreetMap（Overpass） ----------
 def box(key, default):

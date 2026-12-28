@@ -1,0 +1,59 @@
+{
+ "courses": [
+  {
+   "name": "上級コース",
+   "diff": "advanced",
+   "note": "纜車東側的主坡",
+   "official_len": null,
+   "official_avg": null,
+   "official_max": null,
+   "model_len": 375.6,
+   "drop": 96.5,
+   "model_avg": 15.0,
+   "model_max50": 20.4,
+   "top_z": 338.6,
+   "bottom_z": 242.1
+  },
+  {
+   "name": "中級コース",
+   "diff": "intermediate",
+   "note": "中間那條，最後從ロッジ（休息屋）前面繞回纜車站",
+   "official_len": null,
+   "official_avg": null,
+   "official_max": null,
+   "model_len": 446.1,
+   "drop": 93.8,
+   "model_avg": 12.2,
+   "model_max50": 20.5,
+   "top_z": 337.9,
+   "bottom_z": 244.1
+  },
+  {
+   "name": "初級コース",
+   "diff": "easy",
+   "note": "西邊繞一大圈，下半段走樹林之間的小路回纜車站",
+   "official_len": null,
+   "official_avg": null,
+   "official_max": null,
+   "model_len": 667.0,
+   "drop": 97.8,
+   "model_avg": 8.5,
+   "model_max50": 20.1,
+   "top_z": 339.7,
+   "bottom_z": 241.9
+  }
+ ],
+ "lifts": [
+  {
+   "osm_name": "シングルリフト",
+   "name": "シングルリフト",
+   "zh": "單人吊椅",
+   "official_len": 350,
+   "kind": "single",
+   "tower_h": 8.0,
+   "model_len": 351.9,
+   "base_z": 243.1,
+   "top_z": 338.2
+  }
+ ]
+}

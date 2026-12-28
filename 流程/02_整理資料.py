@@ -75,6 +75,21 @@ GX, GY = np.meshgrid(gx, gy)
 LAT, LON = xy2ll(GX, GY)
 px, py = ll2pix(LAT, LON, z)
 H = bilinear(dem, px - xs[0] * 256 - 0.5, py - ys[0] * 256 - 0.5).astype(np.float32)   # H[j,i]：j 往北、i 往東
+if R.cfg.get("細高程") == "DEM5A":        # 有 5 m 雷射高程的小雪場：蓋上去；缺格用「10 m 高程＋附近兩者的差」補，接縫才不會有台階
+    from scipy import ndimage as ndi
+    tl5, x5, y5, z5 = tiles(os.path.join(DATA, "dem", "dem5a"), "txt")
+    d5 = np.full((len(y5) * 256, len(x5) * 256), np.nan)
+    for (tx, ty), f in tl5.items():
+        a = np.array([[np.nan if v == "e" else float(v) for v in ln.split(",")] for ln in open(f, encoding="ascii", errors="replace").read().split()])
+        assert a.shape == (256, 256), (f, a.shape)
+        d5[(ty - y5[0]) * 256:(ty - y5[0] + 1) * 256, (tx - x5[0]) * 256:(tx - x5[0] + 1) * 256] = a
+    px, py = ll2pix(LAT, LON, z5)
+    H5 = bilinear(d5, px - x5[0] * 256 - 0.5, py - y5[0] * 256 - 0.5)
+    hole = np.isnan(H5); df = H5 - H
+    idx = ndi.distance_transform_edt(hole, return_distances=False, return_indices=True)
+    fill = ndi.gaussian_filter(df[tuple(idx)], 6)
+    print("5 m 高程：缺 %.1f%% 的格子（用 10 m 的補）；和 10 m 高程差 平均 %+.1f m、標準差 %.1f m" % (hole.mean() * 100, np.nanmean(df), np.nanstd(df)))
+    H = np.where(hole, H + fill, H5).astype(np.float32)
 assert not np.isnan(H).any()
 np.save(os.path.join(BUILD, "height.npy"), H)
 print("地形網格", H.shape, "高度 %.1f–%.1f m" % (H.min(), H.max()))
