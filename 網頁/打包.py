@@ -37,7 +37,8 @@ for a in sys.argv[1:]:
 CONF = json.load(open(os.path.join(HERE, "首頁.json"), encoding="utf-8"))
 ALL = resort.names()
 if not NAMES:
-    NAMES = [n for n in CONF.get("順序", []) if n in ALL] + [n for n in ALL if n not in CONF.get("順序", [])]
+    ORD = [n for g in CONF.get("地區", []) for n in g["雪場"]]
+    NAMES = [n for n in ORD if n in ALL] + [n for n in ALL if n not in ORD]
 for n in NAMES:
     if n not in ALL:
         sys.exit("沒有「%s」這座雪場。現有的：%s\n\n%s" % (n, "、".join(ALL), USAGE))
@@ -359,6 +360,15 @@ else:
     inline = ['<script type="application/json" id="d-%s">%s</script>' % (c["id"], blob) for c, blob in zip(cards, blobs) if not c.get("off")]
 SITE = {"title": CONF.get("標題", "雪場"), "en": CONF.get("英文標題", ""), "sub": CONF.get("副標", ""),
         "foot": [s for s in (CONF.get("數字說明"), CONF.get("聲明")) if s], "resorts": cards}
+REGIONS, seen = [], set()                      # 首頁分地區（首頁.json「地區」）；這次沒包到的略過，沒列進任何地區的收在「其他」
+for g in CONF.get("地區", []):
+    ids = [c["id"] for n in g["雪場"] for c in cards if c["name"] == n]
+    if ids:
+        REGIONS.append({"n": g["名"], "ids": ids}); seen.update(ids)
+rest = [c["id"] for c in cards if c["id"] not in seen]
+if rest:
+    REGIONS.append({"n": "其他", "ids": rest})
+SITE["regions"] = REGIONS
 html = tpl.replace("/*__SITE__*/", emb(SITE)).replace("<!--__DATA__-->", "\n".join(inline))
 open(OUT, "w", encoding="utf-8").write(html)
 print("→ %s　%.2f MB" % (OUT, os.path.getsize(OUT) / 1e6))

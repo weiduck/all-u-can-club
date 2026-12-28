@@ -83,7 +83,8 @@ def textured(name, path, rough=0.55):
 
 
 M_WINTER = textured("地形_冬季", os.path.join(BUILD, "冬季貼圖.png"), 0.5)
-M_PHOTO = textured("地形_夏季空照", os.path.join(BUILD, "空照圖.png"), 0.85)
+PHOTO = next(p for p in (os.path.join(BUILD, "空照圖.png"), os.path.join(BUILD, "空照圖.jpg")) if os.path.exists(p))      # 雲端只傳 JPEG（模型檔小很多，收得快）
+M_PHOTO = textured("地形_夏季空照", PHOTO, 0.85)
 M_SIDE = principled("底座側面", (0.16, 0.17, 0.19), 0.8)
 M_TREE = bpy.data.materials.new("樹"); M_TREE.use_nodes = True
 _b = M_TREE.node_tree.nodes.get("Principled BSDF")
@@ -353,9 +354,15 @@ for b in F["buildings"]:
 
 # ---------------- 6. 標籤 ----------------
 FONT = None
-for fp in ("/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc"):
+for fp in ("/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"):      # 最後一個是 Colab 上的（流程/送建模.sh）
     if os.path.exists(fp):
         FONT = bpy.data.fonts.load(fp); break
+FK = 1.0             # 字的放大倍率：Blender 照字型的外框縮放，Noto Sans CJK 的外框特別高，同樣的字級畫出來只有黑體的一半不到，量一個「国」字補回來
+if FONT and "Noto" in FONT.filepath:
+    _c = bpy.data.curves.new("量字", 'FONT'); _c.font = FONT; _c.body = "国"; _c.size = 100.0
+    _o = bpy.data.objects.new("量字", _c); scene.collection.objects.link(_o); bpy.context.view_layer.update()
+    FK = 92.0 / max(_o.dimensions.y, 1.0); print("字型放大 %.2f 倍" % FK)
+    bpy.data.objects.remove(_o); bpy.data.curves.remove(_c)
 ctrl = bpy.data.objects.new("標籤朝向", None); COL["標籤"].objects.link(ctrl)
 ctrl.empty_display_size = 30
 ctrl["說明"] = "所有標籤都複製這個空物件的旋轉；把它的旋轉設成相機的旋轉，標籤就正對相機"
@@ -366,7 +373,7 @@ def label(text, ground, lift, size, bgmat, tag):
     root = bpy.data.objects.new("標籤_" + tag, None); COL["標籤"].objects.link(root)
     root.location = (x, y, z + lift); root.empty_display_size = 4
     con = root.constraints.new('COPY_ROTATION'); con.target = ctrl
-    cu = bpy.data.curves.new("字_" + tag, 'FONT'); cu.body = text.replace("\u30fb", "\u00b7"); cu.size = size      # 標籤字型沒有日文中點「・」，換成「·」
+    cu = bpy.data.curves.new("字_" + tag, 'FONT'); cu.body = text.replace("\u30fb", "\u00b7"); cu.size = size * FK      # 標籤字型沒有日文中點「・」，換成「·」
     if FONT:
         cu.font = FONT
     cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.extrude = 0.0
@@ -479,5 +486,5 @@ scene["原點"] = "北緯 %.5f 東經 %.5f；X 東、Y 北、Z 真實標高（m�
 json.dump({"鋼索最小離地_m": clear_report, "底座底面標高": ZBASE, "樹": NT,
            "地形頂點": len(terrain.data.vertices)}, open(LOG, "w"), ensure_ascii=False, indent=1)
 bpy.ops.file.pack_all()          # 貼圖打包進 .blend，檔案搬走也不會掉圖
-bpy.ops.wm.save_as_mainfile(filepath=OUT)
+bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)        # 壓縮存檔，省硬碟
 print("已存", OUT)

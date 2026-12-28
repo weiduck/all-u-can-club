@@ -43,3 +43,8 @@ for key, (cam, fn, hide, mat) in VIEWS.items():
     scene.render.filepath = os.path.join(OUT, fn + ".png")
     bpy.ops.render.render(write_still=True)
     print("已出", scene.render.filepath)
+try:                      # 雲端要確認真的用到 GPU（流程/雲端建模/job.py 會看這一行）
+    import gpu
+    print("GPU_RENDERER", gpu.platform.vendor_get(), "|", gpu.platform.renderer_get(), flush=True)
+except Exception as ex:
+    print("GPU_RENDERER unknown", repr(ex)[:120], flush=True)
