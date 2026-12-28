@@ -95,9 +95,10 @@ body{height:100vh;min-height:400px;position:relative}
 .lb.sel{box-shadow:0 0 0 3px #ffd23f;z-index:2}
 #panel{position:absolute;top:0;right:0;bottom:0;width:380px;background:#10203a;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px 16px 28px;display:none;z-index:3;text-shadow:none;font-size:13px;line-height:1.6}
 #stage.look #panel{display:block}
-#panel .back{border:0;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:600 12px/1 inherit;font-family:inherit;padding:7px 10px;cursor:pointer;margin-bottom:8px}
-#panel .back:hover{background:rgba(255,255,255,.24)}
-#panel kbd{font:600 10px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.2);border-radius:4px;padding:2px 5px;margin:0 1px}
+#pback{display:none;position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));z-index:3;border:0;border-radius:10px;background:#10203a;color:#fff;font-family:inherit;font-size:14px;font-weight:700;line-height:1;padding:11px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(10,30,60,.35)}
+#stage.look #pback:not([hidden]){display:block}
+#pback:hover{background:#2b4268}
+#panel kbd,#pback kbd{font:600 10px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.2);border-radius:4px;padding:2px 5px;margin:0 1px}
 #panel h1{margin:0;font-size:24px;letter-spacing:1px}
 #panel .og{font-size:12px;opacity:.7}
 #panel .tg{margin:8px 0 10px;opacity:.92}
@@ -196,6 +197,7 @@ body{height:100vh;min-height:400px;position:relative}
 </div>
 <div id="touch"><div id="thint">左半邊拖曳：轉彎／上推加速／下拉煞車</div><button id="tb">煞</button><button id="tj">跳</button></div>
 <div id="panel"></div>
+<button id="pback" hidden>← 回首頁 <kbd>H</kbd></button>
 <div id="help" class="ov" style="display:none"><div class="card">
   <h1>怎麼玩</h1>
   <ul>
@@ -253,7 +255,7 @@ function fail(msg){const l=$('load');l.style.display='flex';l.innerHTML='<b styl
 async function show(id){
   if(busy||id===cur)return;
   if(ctl){ctl.abort();ctl=null;}
-  cur=id;setHash(id);stage.innerHTML=TPL;stage.className='';
+  cur=id;setHash(id);stage.innerHTML=TPL;stage.className='';$('pback').hidden=ONE;$('pback').onclick=leave;
   if(!id){stage.hidden=true;pick.hidden=false;document.title=SITE.title+' '+SITE.en;return;}
   const r=RS.find(r=>r.id===id);pick.hidden=true;stage.hidden=false;document.title=r.name+'｜'+SITE.title;
   busy=true;ctl=new AbortController();
@@ -537,9 +539,8 @@ function toggleAuto(){auto.on=!auto.on;$('bauto').classList.toggle('on',auto.on)
 function showHelp(v){helpOpen=v;$('help').style.display=v?'flex':'none';syncPause();if(v)$('helpx').focus();else canvas.focus();}
 function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:.9;$('bsnd').classList.toggle('on',muted);toast(muted?'靜音':'聲音開',900);}
 function nextCam(){if(free)free=false;else camMode=(camMode+1)%4;toast(VN[camMode],1000);snap=true;}
-// 右欄：跟其他雪場同一個順序（回首頁、名稱、開始滑、數字、介紹、清單、出處）
+// 右欄：跟其他雪場同一個順序（名稱、開始滑、數字、介紹、清單、出處）
 {const h=[],ul=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
- if(!ONE)h.push('<button class="back" id="pback">← 回首頁 <kbd>H</kbd></button>');
  h.push('<h1>'+esc(I['標題']||D.name)+'</h1><div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div><p class="tg">'+esc(I['標語']||'')+'</p>');
  h.push('<div id="act"><button class="go" id="go"></button><button class="alt" id="bstr"></button></div>');
  h.push('<p class="hint">看整台：拖曳轉視角・滾輪縮放<br>滑雪：<kbd>←</kbd><kbd>→</kbd> 轉彎　<kbd>↑</kbd> 加速　<kbd>↓</kbd> 煞車　<kbd>空白鍵</kbd> 跳　<kbd>E</kbd> 開機／停機<br><kbd>1</kbd><kbd>2</kbd> 坡度　<kbd>3</kbd><kbd>4</kbd> 雪毯速度　<kbd>M</kbd> 看整台 ⇄ 滑雪　<kbd>B</kbd> 換板　<kbd>?</kbd> 全部按鍵</p>');
@@ -548,7 +549,7 @@ function nextCam(){if(free)free=false;else camMode=(camMode+1)%4;toast(VN[camMod
  h.push('<h2>構造　'+LAB.length+' 個</h2><p class="fine">點一個：外殼拿掉，標出它在哪。有 * 的是自己定的。</p>'+LAB.map(l=>'<button class="row"><i style="background:#ff6a1f"></i>'+esc(l.name)+'<span>'+esc(l.sub)+'</span></button>').join(''));
  h.push('<details><summary>資料出處和假設</summary><h3>出處</h3>'+ul(I['出處']||[])+'<h3>假設和對不上的地方</h3>'+ul(I['假設']||[])+'</details><p class="fine" style="margin-top:14px">'+esc(I['聲明']||'')+'</p>');
  $('panel').innerHTML=h.join('');[...document.querySelectorAll('#panel .row')].forEach((e,i)=>e.onclick=()=>{pick_(i);canvas.focus({preventScroll:true});});
- $('go').onclick=ride;$('bstr').onclick=()=>{toggleX();};if($('pback'))$('pback').onclick=leave;}
+ $('go').onclick=ride;$('bstr').onclick=()=>{toggleX();};}
 const clk=(id,f)=>{$(id).onclick=()=>{f();if(!SIG.aborted&&!helpOpen)canvas.focus({preventScroll:true});};};
 clk('a0',()=>setA(-1));clk('a1',()=>setA(1));clk('v0',()=>setV(-1));clk('v1',()=>setV(1));clk('rcgo',toggleRun);clk('bgear',toggleGear);clk('bcam',nextCam);clk('breset',()=>start());clk('bmap',()=>setLook(true));clk('bauto',toggleAuto);clk('bsnd',toggleSound);clk('bbody',()=>toggleBody());clk('bhelp',()=>showHelp(true));$('helpx').onclick=()=>showHelp(false);
 if(!ONE)$('helphome').hidden=false;$('bhome').hidden=ONE;$('bhome').onclick=leave;
@@ -1633,7 +1634,8 @@ for(let a=-3;a<=3;a++)for(let b=-4;b<=3;b++)SHIFT.push([a,b]);SHIFT.sort((p,q)=>
 function mkLabel(cls,text,x,y,z,p,fn){const el=document.createElement(fn?'button':'span');el.className='lb '+cls;el.textContent=text;if(fn)el.onclick=fn;lbEl.appendChild(el);const o={el,x,y,z,p,w:0,h:0,vis:false,ci:-2,li:-2,mi:-2,k:0,show:true};LBL.push(o);return o;}
 function sortLabels(){const on=o=>o.ci===sel||o.li===selL||o.mi===selM,pr=o=>o.p+(on(o)?1e7:0);LBS=LBL.slice().sort((a,b)=>pr(b)-pr(a));LBL.forEach(o=>o.el.classList.toggle('sel',on(o)));}
 const _lv=V3(0,0,0);
-function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.position,placed=[];
+function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.position,placed=ONE?[]:[[0,0,150,58]];   // 左上角留給「回首頁」
+
   meLb.show=started;meLb.x=P.x;meLb.y=P.y+6;meLb.z=P.z;
   for(const o of LBS){let ok=o.show;
     if(ok){_lv.set(o.x,o.y,o.z).project(camera);ok=_lv.z<1&&Math.abs(_lv.x)<1&&Math.abs(_lv.y)<1;}
@@ -1674,7 +1676,6 @@ function focusLift(li){selL=li===selL?-1:li;sel=selM=-1;mark();
 // ---- 右邊的資料欄：一份清單，同時是介紹和選單 ----
 function buildPanel(){const h=[],ZHD={easy:'初級',intermediate:'中級',advanced:'上級'},ps=a=>(a||[]).map(s=>'<p>'+esc(s)+'</p>').join(''),ul=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
   const row=(c,ci)=>'<button class="row" data-ci="'+ci+'"><i style="background:'+DIFF[c.diff]+'"></i>'+esc(c.dn||c.name)+'<span>'+(c.official?'':'≈')+nf(c.len)+' m・'+dg(c.avg)+'</span></button>';
-  if(!ONE)h.push('<button class="back" id="pback">← 回首頁 <kbd>H</kbd></button>');
   h.push('<h1>'+esc(I['標題']||D.name)+'</h1>');
   if(I['原名']||I['地點'])h.push('<div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div>');
   if(I['標語'])h.push('<p class="tg">'+esc(I['標語'])+'</p>');
@@ -1700,7 +1701,7 @@ function buildPanel(){const h=[],ZHD={easy:'初級',intermediate:'中級',advanc
   if(I['聲明'])h.push('<p class="fine" style="margin-top:14px">'+esc(I['聲明'])+'</p>');
   const pn=$('panel');pn.innerHTML=h.join('');
   pn.onclick=e=>{const r=e.target.closest('.row');if(!r)return;if(r.dataset.ci!=null)select(+r.dataset.ci,true);else if(r.dataset.mi!=null)focusMark(+r.dataset.mi);else focusLift(+r.dataset.li);canvas.focus({preventScroll:true});};
-  $('go').onclick=primary;if($('pback'))$('pback').onclick=leave;
+  $('go').onclick=primary;
   }
 // 名牌：地標、有編號的滑道（點了＝選它）、纜車、山頂、你在哪
 MARKS.forEach((k,mi)=>{const [x,y]=k['位置'],o=mkLabel('mk',k['名'],x,terrainH(x,-y)+(k['高']||8)+4,-y,950-mi,()=>{focusMark(mi);canvas.focus({preventScroll:true});});o.mi=mi;o.ln=document.createElement('i');o.ln.className='ld';lbEl.prepend(o.ln);});

@@ -211,9 +211,8 @@ function toggleAuto(){auto.on=!auto.on;$('bauto').classList.toggle('on',auto.on)
 function showHelp(v){helpOpen=v;$('help').style.display=v?'flex':'none';syncPause();if(v)$('helpx').focus();else canvas.focus();}
 function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:.9;$('bsnd').classList.toggle('on',muted);toast(muted?'靜音':'聲音開',900);}
 function nextCam(){if(free)free=false;else camMode=(camMode+1)%4;toast(VN[camMode],1000);snap=true;}
-// 右欄：跟其他雪場同一個順序（回首頁、名稱、開始滑、數字、介紹、清單、出處）
+// 右欄：跟其他雪場同一個順序（名稱、開始滑、數字、介紹、清單、出處）
 {const h=[],ul=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
- if(!ONE)h.push('<button class="back" id="pback">← 回首頁 <kbd>H</kbd></button>');
  h.push('<h1>'+esc(I['標題']||D.name)+'</h1><div class="og">'+esc([I['原名'],I['地點']].filter(Boolean).join('　'))+'</div><p class="tg">'+esc(I['標語']||'')+'</p>');
  h.push('<div id="act"><button class="go" id="go"></button><button class="alt" id="bstr"></button></div>');
  h.push('<p class="hint">看整台：拖曳轉視角・滾輪縮放<br>滑雪：<kbd>←</kbd><kbd>→</kbd> 轉彎　<kbd>↑</kbd> 加速　<kbd>↓</kbd> 煞車　<kbd>空白鍵</kbd> 跳　<kbd>E</kbd> 開機／停機<br><kbd>1</kbd><kbd>2</kbd> 坡度　<kbd>3</kbd><kbd>4</kbd> 雪毯速度　<kbd>M</kbd> 看整台 ⇄ 滑雪　<kbd>B</kbd> 換板　<kbd>?</kbd> 全部按鍵</p>');
@@ -222,7 +221,7 @@ function nextCam(){if(free)free=false;else camMode=(camMode+1)%4;toast(VN[camMod
  h.push('<h2>構造　'+LAB.length+' 個</h2><p class="fine">點一個：外殼拿掉，標出它在哪。有 * 的是自己定的。</p>'+LAB.map(l=>'<button class="row"><i style="background:#ff6a1f"></i>'+esc(l.name)+'<span>'+esc(l.sub)+'</span></button>').join(''));
  h.push('<details><summary>資料出處和假設</summary><h3>出處</h3>'+ul(I['出處']||[])+'<h3>假設和對不上的地方</h3>'+ul(I['假設']||[])+'</details><p class="fine" style="margin-top:14px">'+esc(I['聲明']||'')+'</p>');
  $('panel').innerHTML=h.join('');[...document.querySelectorAll('#panel .row')].forEach((e,i)=>e.onclick=()=>{pick_(i);canvas.focus({preventScroll:true});});
- $('go').onclick=ride;$('bstr').onclick=()=>{toggleX();};if($('pback'))$('pback').onclick=leave;}
+ $('go').onclick=ride;$('bstr').onclick=()=>{toggleX();};}
 const clk=(id,f)=>{$(id).onclick=()=>{f();if(!SIG.aborted&&!helpOpen)canvas.focus({preventScroll:true});};};
 clk('a0',()=>setA(-1));clk('a1',()=>setA(1));clk('v0',()=>setV(-1));clk('v1',()=>setV(1));clk('rcgo',toggleRun);clk('bgear',toggleGear);clk('bcam',nextCam);clk('breset',()=>start());clk('bmap',()=>setLook(true));clk('bauto',toggleAuto);clk('bsnd',toggleSound);clk('bbody',()=>toggleBody());clk('bhelp',()=>showHelp(true));$('helpx').onclick=()=>showHelp(false);
 if(!ONE)$('helphome').hidden=false;$('bhome').hidden=ONE;$('bhome').onclick=leave;
