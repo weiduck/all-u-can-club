@@ -89,6 +89,7 @@ body{height:100vh;min-height:400px;position:relative}
 .lb{position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:700 12px/1 inherit;font-family:inherit;color:#fff;border:1.5px solid #fff;border-radius:6px;padding:4px 7px;margin:0;pointer-events:auto;cursor:pointer;box-shadow:0 1px 4px rgba(10,30,60,.35);text-shadow:none}
 .lb.lf{background:rgba(24,34,52,.84);border:0;font-weight:600;font-size:11px}
 .lb.pk{background:#40577a;pointer-events:none}
+.lb.mk{background:#fff;color:#1c2a40;border-color:#1c2a40}
 .lb.me{background:#ff5a1f;border-radius:999px;pointer-events:none}
 .lb.sel{box-shadow:0 0 0 3px #ffd23f;z-index:2}
 #panel{position:absolute;top:0;right:0;bottom:0;width:380px;background:#10203a;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px 16px 28px;display:none;z-index:3;text-shadow:none;font-size:13px;line-height:1.6}
@@ -1348,7 +1349,7 @@ function drawMini(){const S=248,span=330,px=span/MW*MAPW,py=span/MH*MAPH,x=m2x(P
   miniG.save();miniG.translate(S/2,S/2);miniG.rotate(R.heading);miniG.fillStyle='#ff5a1f';miniG.strokeStyle='#fff';miniG.lineWidth=3;miniG.beginPath();miniG.moveTo(0,-15);miniG.lineTo(10,11);miniG.lineTo(0,5);miniG.lineTo(-10,11);miniG.closePath();miniG.fill();miniG.stroke();miniG.restore();}
 
 // ================= 兩個狀態：地圖（look）和滑雪 =================
-let look=true,helpOpen=false,started=false,sel=-1,selL=-1;
+let look=true,helpOpen=false,started=false,sel=-1,selL=-1,selM=-1;
 const stageEl=$('stage');
 function syncPause(){paused=look||helpOpen;}
 function showHelp(v){helpOpen=v;$('help').style.display=v?'flex':'none';syncPause();if(v)$('helpx').focus();else canvas.focus();}
@@ -1388,7 +1389,7 @@ on('keydown',e=>{const ae=document.activeElement,B=ae&&/^(BUTTON|SUMMARY|A)$/.te
   if(look){switch(e.code){
       case'Enter':case'Space':if(!B){e.preventDefault();primary();}break;
       case'KeyM':ride(-1);break;
-      case'Escape':if(sel>=0)select(sel);else if(selL>=0)focusLift(-1);else if(started)ride(-1);break;
+      case'Escape':if(sel>=0)select(sel);else if(selL>=0)focusLift(-1);else if(selM>=0)focusMark(-1);else if(started)ride(-1);break;
       case'KeyB':toggleGear();break;case'KeyH':if(!ONE)leave();break;}
     return;}
   keys[e.code]=true;
@@ -1628,8 +1629,8 @@ function buildRibbons(){rbDist=ov.dist;const hw=clamp(ov.dist*0.0032,2.5,45),up=
 
 // ---- 地圖上的名牌（HTML，貼在 3D 位置上；被山擋住或互相疊到就藏起來）----
 const LBL=[],lbEl=$('labels');let LBS=[];
-function mkLabel(cls,text,x,y,z,p,fn){const el=document.createElement(fn?'button':'span');el.className='lb '+cls;el.textContent=text;if(fn)el.onclick=fn;lbEl.appendChild(el);const o={el,x,y,z,p,w:0,h:0,vis:false,ci:-2,li:-2,show:true};LBL.push(o);return o;}
-function sortLabels(){const pr=o=>o.p+((o.ci===sel||o.li===selL)?1e7:0);LBS=LBL.slice().sort((a,b)=>pr(b)-pr(a));LBL.forEach(o=>o.el.classList.toggle('sel',o.ci===sel||o.li===selL));}
+function mkLabel(cls,text,x,y,z,p,fn){const el=document.createElement(fn?'button':'span');el.className='lb '+cls;el.textContent=text;if(fn)el.onclick=fn;lbEl.appendChild(el);const o={el,x,y,z,p,w:0,h:0,vis:false,ci:-2,li:-2,mi:-2,show:true};LBL.push(o);return o;}
+function sortLabels(){const on=o=>o.ci===sel||o.li===selL||o.mi===selM,pr=o=>o.p+(on(o)?1e7:0);LBS=LBL.slice().sort((a,b)=>pr(b)-pr(a));LBL.forEach(o=>o.el.classList.toggle('sel',on(o)));}
 const _lv=V3(0,0,0);
 function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.position,placed=[];
   meLb.show=started;meLb.x=P.x;meLb.y=P.y+6;meLb.z=P.z;
@@ -1644,7 +1645,7 @@ function updLabels(){const W=canvas.clientWidth,H=canvas.clientHeight,cp=camera.
     if(ok!==o.vis){o.vis=ok;o.el.style.visibility=ok?'visible':'hidden';}}}
 
 // ---- 選一條滑道／纜車：地圖上標黃、清單展開；按上面的大按鈕就從它的起點滑 ----
-const I=D.info||{},OFF=I['官方數字名']||'官方',nf=v=>Number(v).toLocaleString(),dg=v=>(+v).toFixed(1).replace(/\.0$/,'')+'°';
+const I=D.info||{},MARKS=I['地標']||[],OFF=I['官方數字名']||'官方',nf=v=>Number(v).toLocaleString(),dg=v=>(+v).toFixed(1).replace(/\.0$/,'')+'°';
 const KIND={gondola:'箱型纜車',ropeway:'空中纜車',six:'六人吊椅',quad:'四人吊椅',triple:'三人吊椅',pair:'雙人吊椅',single:'單人吊椅'};
 courses.forEach(c=>{c.short=c.lb||c.dn||c.name;});
 function detHTML(c){const r=[],t=(k,v)=>{if(v)r.push('<tr><td>'+k+'</td><td>'+v+'</td></tr>');},j=a=>a.filter(Boolean).join('・');
@@ -1657,12 +1658,15 @@ function detHTML(c){const r=[],t=(k,v)=>{if(v)r.push('<tr><td>'+k+'</td><td>'+v+
   return '<div class="det" id="det"><table>'+r.join('')+'</table></div>';}
 function mark(){document.querySelectorAll('#panel .row.sel').forEach(e=>e.classList.remove('sel'));const od=$('det');if(od)od.remove();
   rbDist=0;sortLabels();$('go').textContent=primaryText();
-  const row=sel>=0?document.querySelector('#panel .row[data-ci="'+sel+'"]'):selL>=0?document.querySelector('#panel .row[data-li="'+selL+'"]'):null;
-  if(row){row.classList.add('sel');const d=row.closest('details');if(d)d.open=true;if(sel>=0)row.insertAdjacentHTML('afterend',detHTML(courses[sel]));row.scrollIntoView({block:'nearest'});}}
-function select(ci,move){sel=ci===sel?-1:ci;selL=-1;mark();
+  const row=sel>=0?document.querySelector('#panel .row[data-ci="'+sel+'"]'):selL>=0?document.querySelector('#panel .row[data-li="'+selL+'"]'):selM>=0?document.querySelector('#panel .row[data-mi="'+selM+'"]'):null;
+  if(row){row.classList.add('sel');const d=row.closest('details');if(d)d.open=true;if(sel>=0)row.insertAdjacentHTML('afterend',detHTML(courses[sel]));else if(selM>=0)row.insertAdjacentHTML('afterend','<div class="det" id="det">'+esc(MARKS[selM]['說明']||'')+'</div>');row.scrollIntoView({block:'nearest'});if($('det'))$('det').scrollIntoView({block:'nearest'});}}
+function select(ci,move){sel=ci===sel?-1:ci;selL=selM=-1;mark();
   if(sel>=0&&move){const c=courses[sel],k=(c.n/2)|0;let r=0;for(let i=0;i<c.n;i++)r=Math.max(r,Math.hypot(c.x[i]-c.x[k],c.z[i]-c.z[k]));
     ovG.t.set(c.x[k],terrainH(c.x[k],c.z[k]),c.z[k]);ovG.dist=clamp(fitDist(r)*1.3,350,fitDist(HOME.r));}}
-function focusLift(li){selL=li===selL?-1:li;sel=-1;mark();
+// 地標（內容.json「地標」：名、副、說明、位置 [x, y]、高＝屋頂離地幾公尺）：點了＝鏡頭飛過去、說明展開
+function focusMark(mi){selM=mi===selM?-1:mi;sel=selL=-1;mark();
+  if(selM>=0){const [x,y]=MARKS[selM]['位置'];ovG.t.set(x,terrainH(x,-y),-y);ovG.dist=clamp(fitDist(110),220,fitDist(HOME.r));}}
+function focusLift(li){selL=li===selL?-1:li;sel=selM=-1;mark();
   if(selL>=0){const l=lifts[selL];liftPoint(l,l.total/2,_lp);ovG.t.copy(_lp);ovG.dist=clamp(fitDist(l.total/2)*1.3,350,fitDist(HOME.r));}}
 
 // ---- 右邊的資料欄：一份清單，同時是介紹和選單 ----
@@ -1686,16 +1690,18 @@ function buildPanel(){const h=[],ZHD={easy:'初級',intermediate:'中級',advanc
   for(const df of['easy','intermediate','advanced']){const g=mains.filter(a=>a[0].diff===df).sort((a,b)=>a[0].name.localeCompare(b[0].name,'ja'));if(g.length)h.push('<h3>'+ZHD[df]+'　'+g.length+' 條</h3>'+g.map(a=>row(a[0],a[1])).join(''));}
   if(subs.length)h.push('<details><summary>'+esc(I['支線標題']||'支線、連絡道（沒有編號）')+'　'+subs.length+' 段</summary>'+subs.map(a=>row(a[0],a[1])).join('')+'</details>');
   h.push('<h2>纜車　'+lifts.length+' 條</h2>'+lifts.map((l,i)=>'<button class="row" data-li="'+i+'"><i style="background:#2b3440"></i>'+esc(l.zh)+'<span>'+(KIND[l.kind]&&l.zh.indexOf(KIND[l.kind])<0?esc(KIND[l.kind])+'・':'')+(l.len?nf(l.len):'≈'+nf(l.ml))+' m</span></button>').join(''));
+  if(MARKS.length)h.push('<h2>地標　'+MARKS.length+' 個</h2>'+MARKS.map((k,i)=>'<button class="row" data-mi="'+i+'"><i style="background:#fff;border-color:#1c2a40"></i>'+esc(k['名'])+'<span>'+esc(k['副']||'')+'</span></button>').join(''));
   {let s='';if(I['出處']&&I['出處'].length)s+='<h3>出處</h3>'+ul(I['出處']);if(I['假設']&&I['假設'].length)s+='<h3>假設和對不上的地方</h3>'+ul(I['假設']);
    const pk=D.peak;if(pk&&pk.src)s+='<p class="fine">山頂牌子「'+esc(pk.name)+' '+esc(pk.ele)+' m」：'+esc(pk.src)+'</p>';
    if(D.game&&D.game.credit)s+='<p class="fine">'+esc(D.game.credit)+'</p>';
    if(s)h.push('<details><summary>資料出處和假設</summary>'+s+'</details>');}
   if(I['聲明'])h.push('<p class="fine" style="margin-top:14px">'+esc(I['聲明'])+'</p>');
   const pn=$('panel');pn.innerHTML=h.join('');
-  pn.onclick=e=>{const r=e.target.closest('.row');if(!r)return;if(r.dataset.ci!=null)select(+r.dataset.ci,true);else focusLift(+r.dataset.li);canvas.focus({preventScroll:true});};
+  pn.onclick=e=>{const r=e.target.closest('.row');if(!r)return;if(r.dataset.ci!=null)select(+r.dataset.ci,true);else if(r.dataset.mi!=null)focusMark(+r.dataset.mi);else focusLift(+r.dataset.li);canvas.focus({preventScroll:true});};
   $('go').onclick=primary;if($('pback'))$('pback').onclick=leave;
   }
-// 名牌：有編號的滑道（點了＝選它）、纜車、山頂、你在哪
+// 名牌：地標、有編號的滑道（點了＝選它）、纜車、山頂、你在哪
+MARKS.forEach((k,mi)=>{const [x,y]=k['位置'],o=mkLabel('mk',k['名'],x,terrainH(x,-y)+(k['高']||8)+4,-y,2000,()=>{focusMark(mi);canvas.focus({preventScroll:true});});o.mi=mi;});
 courses.forEach((c,ci)=>{if(c.sub||c.total<MINSIGN)return;const k=(c.n*0.42)|0,o=mkLabel('',c.short,c.x[k],terrainH(c.x[k],c.z[k])+6,c.z[k],1000+c.total/10,()=>{select(ci,false);canvas.focus({preventScroll:true});});o.ci=ci;o.el.style.background=DIFF[c.diff];});
 lifts.forEach((l,li)=>{liftPoint(l,l.total*(0.3+0.12*(li%3)),_lp);const o=mkLabel('lf',l.zh,_lp.x,_lp.y+3,_lp.z,100+l.total/100,()=>{focusLift(li);canvas.focus({preventScroll:true});});o.li=li;});
 {const pk=D.peak;mkLabel('pk',pk.name+' '+pk.ele+' m',pk.x,terrainH(pk.x,-pk.y)+18,-pk.y,900);}
