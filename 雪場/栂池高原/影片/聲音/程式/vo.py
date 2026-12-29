@@ -1,6 +1,6 @@
 import subprocess, json, os, sys, wave, hashlib
 # 栂池高原旁白（2026-12-16，改自夏油 vo.py）：栂送「梅」、Eve 送「伊芙」；用法 python3 vo.py [語速] [S1,S2…]
-OUT='/Users/jerry/Projects/all-you-can-run/雪場/栂池高原/影片/聲音'
+OUT='/Users/jerry/Projects/all-you-can-ski-original/雪場/栂池高原/影片/聲音'
 W='/Users/jerry/.openmausbot/task-workspaces/9e32bec3-1cb9-409d-b684-fafb76ef49dd/029f0d1d-b851-4ad6-9cdd-840f6ca4fbde/work'; os.makedirs(W,exist_ok=True)
 L={
 'S1':["日本長野縣，小谷村。","標高差超過九百公尺的雪場：梅池高原。"],

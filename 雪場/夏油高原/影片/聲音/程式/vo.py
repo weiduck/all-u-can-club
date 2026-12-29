@@ -1,6 +1,6 @@
 import subprocess, json, os, sys, wave, hashlib
 # 2026-12-15 返工：字母 A 改送「A.」、SAJ 改送「S.A.J」（不加尾句點，避免 J 後停頓），美佳才會念字母名（whisper 驗過）
-OUT='/Users/jerry/Projects/all-you-can-run/雪場/夏油高原/影片/聲音'
+OUT='/Users/jerry/Projects/all-you-can-ski-original/雪場/夏油高原/影片/聲音'
 W='/Users/jerry/.openmausbot/task-workspaces/9e32bec3-1cb9-409d-b684-fafb76ef49dd/546925ee-0867-4b00-932a-1f1ef073edc8/work'; os.makedirs(W,exist_ok=True)
 L={
 'S1':["日本東北，岩手縣北上市。","官網自稱 King of snow 的雪場：夏油高原。"],

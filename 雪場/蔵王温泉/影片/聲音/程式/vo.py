@@ -1,6 +1,6 @@
 import subprocess, json, os, sys, wave, hashlib
 # 蔵王温泉旁白（2026-12-16，改自栂池 vo.py）；用法 python3 vo.py [語速] [S1,S2…]
-OUT='/Users/jerry/Projects/all-you-can-run/雪場/蔵王温泉/影片/聲音'
+OUT='/Users/jerry/Projects/all-you-can-ski-original/雪場/蔵王温泉/影片/聲音'
 W='/Users/jerry/.openmausbot/task-workspaces/9e32bec3-1cb9-409d-b684-fafb76ef49dd/029f0d1d-b851-4ad6-9cdd-840f6ca4fbde/work_zao'; os.makedirs(W,exist_ok=True)
 # 念法對照（字幕照腳本.py 原文，這裡是送給美佳念的字）：
 # 蔵王→藏王（測過「藏王」與「葬王」輸出相同＝念ㄗㄤˋ）、樹氷→樹冰、地蔵→地藏、ザンゲ坂→懺悔坂、ユートピア→烏托邦、
