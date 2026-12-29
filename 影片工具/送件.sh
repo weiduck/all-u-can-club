@@ -24,7 +24,7 @@ if [ -z "$RESORT" ] || [ ! -f "$D/設定.json" ]; then
   echo "用法：bash 影片工具/送件.sh <雪場名稱> <設定名> [工作名稱｜--只準備]；現有的雪場："; ls "$ROOT/雪場"; exit 1
 fi
 if [ ! -f "$V/鏡頭.py" ]; then
-  echo "「$RESORT」還沒有鏡頭腳本（$V/鏡頭.py）。可以拿 雪場/夏油高原/影片/鏡頭.py 當範本。"; exit 1
+  echo "「$RESORT」還沒有鏡頭腳本（$V/鏡頭.py）。可以拿 雪場/蔵王温泉/影片/鏡頭.py 當範本。"; exit 1
 fi
 if [ -z "$CFG" ] || [ ! -f "$V/送件設定/$CFG.json" ]; then
   echo "用法：bash 影片工具/送件.sh $RESORT <設定名> [工作名稱｜--只準備]；現有設定："; ls "$V/送件設定" 2>/dev/null | sed 's/\.json$//'; exit 1

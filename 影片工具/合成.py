@@ -18,7 +18,7 @@ import resort
 R = resort.load(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else None)
 SCRIPT = R.module("影片/腳本.py")
 if SCRIPT is None:
-    sys.exit("「%s」還沒有影片腳本（%s）。可以拿 雪場/夏油高原/影片/腳本.py 當範本。" % (R.name, os.path.join(R.film, "腳本.py")))
+    sys.exit("「%s」還沒有影片腳本（%s）。可以拿 雪場/蔵王温泉/影片/腳本.py 當範本。" % (R.name, os.path.join(R.film, "腳本.py")))
 SND, OVD, FIN = [os.path.join(R.film, x) for x in ("聲音", "疊字_正式", "正式片")]
 FPS, W, H = 30, 1920, 1080
 ORDER = [(s[0], s[2]) for s in SCRIPT.SHOTS]                    # [(段, 秒數)]

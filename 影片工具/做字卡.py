@@ -20,7 +20,7 @@ import resort
 R = resort.load(sys.argv[1] if len(sys.argv) > 1 else None)
 SCRIPT = R.module("影片/腳本.py")
 if SCRIPT is None:
-    sys.exit("「%s」還沒有影片腳本（%s）。可以拿 雪場/夏油高原/影片/腳本.py 當範本。" % (R.name, os.path.join(R.film, "腳本.py")))
+    sys.exit("「%s」還沒有影片腳本（%s）。可以拿 雪場/蔵王温泉/影片/腳本.py 當範本。" % (R.name, os.path.join(R.film, "腳本.py")))
 CAMERA = os.path.join(R.film, "colab_job", "camera.json")
 FEATURES = os.path.join(R.build, "圖徵.json")
 FONT = os.path.expanduser("~/Library/Fonts/NotoSansTC-VariableFont_wght.ttf")
