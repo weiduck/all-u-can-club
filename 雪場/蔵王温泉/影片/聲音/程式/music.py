@@ -88,5 +88,5 @@ L2=L*.75+wl*.45; R2=R*.75+wr*.45
 sos=butter(2,9000,'lp',fs=SR,output='sos'); L2=sosfilt(sos,L2); R2=sosfilt(sos,R2)
 fade=np.ones(N); fade[:int(1.5*SR)]=np.linspace(0,1,int(1.5*SR)); fo=int(4*SR); fade[-fo:]=np.linspace(1,0,fo)
 st=np.stack([L2*fade,R2*fade],1); st/=np.abs(st).max()/0.89
-wavfile.write('/Users/jerry/Projects/all-u-can-ski/雪場/蔵王温泉/影片/聲音/音樂.wav',SR,(st*32767).astype(np.int16))
+wavfile.write('/Users/jerry/Projects/all-u-can-club/雪場/蔵王温泉/影片/聲音/音樂.wav',SR,(st*32767).astype(np.int16))
 print('ok')
