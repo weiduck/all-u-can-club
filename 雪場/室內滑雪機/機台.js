@@ -6,8 +6,9 @@ const on=(t,f,o)=>addEventListener(t,f,Object.assign({signal:SIG},o||{}));
 const prog=(p,t)=>{$('loadb').style.width=p+'%';if(t)$('loadt').textContent=t;return new Promise(r=>setTimeout(r,0));};
 await prog(8,'正在組裝滑雪機…');
 let THREE,GLTFLoader,Reflector;
-try{THREE=await import('three');({GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'));({Reflector}=await import('three/addons/objects/Reflector.js'));}
-catch(e){fail('3D 引擎載入失敗，請確認網路後重新整理。');return;}
+THREE=window.THREE;
+if(!THREE||!window.AUC3D){fail('3D 引擎未載入，請重新開啟完整的遊戲檔案。');return;}
+({GLTFLoader,Reflector}=window.AUC3D);
 if(SIG.aborted)return;
 const CFG=D.cfg,TEX=D.tex,I=D.info||{},KN=CFG['查到'],TG=CFG['推定'],AS=CFG['假設'],T_=CFG['台灣'];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},V3=(x,y,z)=>new THREE.Vector3(x,y,z),wrapPi=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -164,10 +165,10 @@ const slope=(x,y,s,o)=>{const r=rot(y,s);return o.set(x,r[0],r[1]);};
 function setOv(v){ov.yaw=v.yaw;ov.pit=v.pit;ov.dist=v.dist;ov.t.copy(v.t);}
 function updateCamera(dt){let tf=58,k;
   if(look||free){tf=48;const f=Math.max(1,1.35/camera.aspect),d=ov.dist*f,c=Math.cos(ov.pit);_a.set(ov.t.x+d*Math.sin(ov.yaw)*c,Math.max(.12,ov.t.y+d*Math.sin(ov.pit)),ov.t.z+d*Math.cos(ov.yaw)*c);_b.copy(ov.t);k=9;}
-  else if(camMode===0){tf=62;slope(P.x*.55,2.15,Math.min(P.s+3.3,LS-.15),_a);_a.y=Math.min(_a.y,5.12);slope(P.x*.7,.55,P.s-2.4,_b);k=7;}
+  else if(camMode===0){tf=57;slope(P.x*.75+(SKI?0:goofy?-.54:.54),1.92,Math.min(P.s+(camera.aspect<.77?3.7:3.13),LS-.15),_a);_a.y=Math.min(_a.y,5.12);slope(P.x*.8,.71,P.s-1.32,_b);k=7;}
   else if(camMode===1){tf=56;_a.set(P.x*.3+.4,2.55,-1.1);slope(P.x*.8,.7,P.s,_b);k=7;}
   else if(camMode===2){tf=60;_a.set(-6.1,2.9,2.6);slope(0,.5,3.9,_b);k=7;}
-  else{tf=72;head.getWorldPosition(_a);_a.y+=.06;const f=clamp(R.heading,-1.1,1.1)*.55;_b.set(_a.x+Math.sin(f)*3,_a.y-.95,_a.z-Math.cos(f)*3);k=30;}
+  else{tf=72;(panel.hd?person.helmet:head).getWorldPosition(_a);_a.y+=.06;const f=clamp(R.heading,-1.1,1.1)*.55;_b.set(_a.x+Math.sin(f)*3,_a.y-.95,_a.z-Math.cos(f)*3);k=30;}
   k=snap?1:1-Math.exp(-k*dt);cP.lerp(_a,k);cL.lerp(_b,k);camera.position.copy(cP);camera.lookAt(cL);
   if(!look&&!free&&camMode===3)camera.layers.disable(1);else camera.layers.enable(1);
   fov=snap?tf:fov+(tf-fov)*(1-Math.exp(-4*dt));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}snap=false;}
@@ -196,8 +197,8 @@ function updAudio(){if(!AC)return;const t=AC.currentTime,v=paused&&!spin()?0:M.v
   cG.gain.setTargetAtTime(r?clamp(R.slip*.05+Math.abs(R.steer)*R.rel*.008+(IN.brake?R.rel*.03:0)+R.rel*.004,0,.3):0,t,.06);}
 // ================= 兩個狀態：看整台（look）和滑雪，跟雪場的「地圖 ⇄ 滑雪」同一套 =================
 let toastT=0;function toast(s,d,card){const e=$('toast');e.textContent=s;e.classList.toggle('res',!!card);e.style.opacity=1;toastT=performance.now()+(d||1500);}
-function syncPause(){paused=look||helpOpen;}
-function setLook(v){look=v;stage.classList.toggle('look',v);free=false;syncPause();ptr.clear();clearKeys();if(v){setOv(xray?XV:HOMEV);$('toast').style.opacity=0;}else{if(xray)setX(false);snap=true;}$('go').textContent=goText();resize();canvas.focus({preventScroll:true});}
+function syncPause(){paused=look||helpOpen||!!panel?.held;}
+function setLook(v){if(v)panel?.close();look=v;stage.classList.toggle('look',v);free=false;syncPause();ptr.clear();clearKeys();if(v){setOv(xray?XV:HOMEV);$('toast').style.opacity=0;}else{if(xray)setX(false);snap=true;}$('go').textContent=goText();resize();canvas.focus({preventScroll:true});}
 const goText=()=>R.mode==='ride'?'繼續滑':'開始滑';
 function ride(){initAudio();const res=R.mode==='ride';started=true;setLook(false);if(!res)start();}
 function toggleRun(){initAudio();if(M.on)stop('停機',false);else start();}
@@ -237,10 +238,11 @@ on('keydown',e=>{const ae=document.activeElement,B=ae&&/^(BUTTON|SUMMARY|A)$/.te
   if(e.repeat)return;if(HK){showHelp(true);return;}
   if(look){switch(e.code){case'Enter':case'Space':if(!B){e.preventDefault();ride();}break;case'KeyE':case'KeyM':ride();break;case'Escape':if(xray)toggleX();else if(started)ride();break;case'KeyX':toggleX();break;case'KeyB':toggleGear();break;case'KeyH':if(!ONE)leave();break;}return;}
   if(e.code==='Space'&&!M.on){start();initAudio();return;}
+  if(panel?.hotkey(e.code)){e.preventDefault();return;}
   keys[e.code]=true;
   switch(e.code){case'KeyM':setLook(true);break;case'KeyH':if(!ONE)leave();break;case'KeyR':start();break;case'KeyE':toggleRun();break;case'KeyC':nextCam();break;case'KeyX':toggleX();break;case'KeyP':toggleAuto();break;case'KeyN':toggleSound();break;case'KeyB':toggleGear();break;case'KeyT':if(bodyCan())toggleBody();break;}});
 on('keyup',e=>{keys[e.code]=false;});on('blur',()=>{ptr.clear();clearKeys();});
-canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});if(e.pointerType==='touch'&&!look){if(!isTouch){isTouch=true;$('touch').style.display='block';}
+canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});if(e.pointerType==='touch'&&!look){panel?.release();if(!isTouch){isTouch=true;$('touch').style.display='block';}
     if(touch.id<0&&R.mode==='ride'&&e.clientX<innerWidth*.6){touch.id=e.pointerId;touch.x0=e.clientX;touch.y0=e.clientY;return;}}
   ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pd=0;try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
 on('pointermove',e=>{if(e.pointerId===touch.id){touch.steer=clamp((e.clientX-touch.x0)/55,-1,1);const dy=e.clientY-touch.y0;touch.tuck=dy<-28;touch.brake=dy>28;return;}
@@ -276,7 +278,8 @@ function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||
 on('resize',resize);
 const PH=1/120;let last=performance.now(),acc=0,fA=16,fN=0,qL=0,lastA=-1;
 function frame(now){if(SIG.aborted)return;requestAnimationFrame(frame);let dt=(now-last)/1000;last=now;dt=clamp(dt,.001,.1);
-  bodyTick(now);
+  if(panel.held)dt=0;
+  if(!panel.held)bodyTick(now);
   const run=!paused&&!bodyWait();
   if(run)readInput();else if(R.mode!=='ride'||spin()){IN.steer=0;IN.tuck=IN.brake=IN.jump=IN.face=false;}
   acc+=dt;let n=0;while(acc>=PH&&n<14){if(run||spin())belt(PH);else if(ang!==angT)ang+=clamp(angT-ang,-1.5*PH,1.5*PH);if(run)step(PH);acc-=PH;n++;}if(n===14)acc=0;
@@ -284,13 +287,17 @@ function frame(now){if(SIG.aborted)return;requestAnimationFrame(frame);let dt=(n
   if(run&&auto.on&&R.mode==='crash'&&R.crashT>3.4)start();
   if(ang!==lastA){setAngle();lastA=ang;}
   bt.offset.y=(4*trav/LOOP)%1;N.roller_top.rotation.x=N.roller_bot.rotation.x=(trav/RR)%(2*Math.PI);
+  updateStudio(dt);panel.sync();
   updateCamera(dt);N.lamps.visible=!xray&&camera.position.y<AS['天花板高'];renderer.render(scene,camera);updLabels();hud(now);updAudio();
-  if(started&&!look){fA+=(dt*1000-fA)*.05;fN++;if(fN>150&&fA>30&&qL<2){qL++;fN=0;fA=20;PR=qL===1?Math.min(PR,1.25):1;renderer.setPixelRatio(PR);resize();}}}
+  if(started&&!look&&!paused){fA+=(dt*1000-fA)*.05;fN++;if(fN>150&&fA>30&&qL<2){qL++;fN=0;fA=20;PR=qL===1?Math.min(PR,1.25):1;renderer.setPixelRatio(PR);resize();}}}
 {let g='';try{g=localStorage.getItem('ski-gear')||'';}catch(e){}setGear(g,true);}
 await prog(92,'準備開機…');
+/*__STUDIO__*/
+panel=makeControls({machine:true});
+const updateStudio=makeStudio();
 setAngle();setX(false);remote();setLook(true);
 for(const n in TXS)renderer.initTexture(TXS[n]);
-window.__g={P,V,R,U,M,IN,ST,N,ov,auto,camera,renderer,scene,start,stop,step,reset,setGear,setLook,setX,toggleX,toggleAuto,toggleRun,setA,setV,ride,pick:pick_,LAB,trA,body:{BD,feed:bodyFeed,start:bodyStart,stop:bodyStop,toggle:toggleBody,can:bodyCan,get goofy(){return goofy;}},
+window.__g={panel,person,P,V,R,U,M,IN,ST,N,ov,auto,camera,renderer,scene,start,stop,step,reset,setGear,setLook,setX,toggleX,toggleAuto,toggleRun,setA,setV,ride,pick:pick_,LAB,trA,body:{BD,feed:bodyFeed,start:bodyStart,stop:bodyStop,toggle:toggleBody,can:bodyCan,get goofy(){return goofy;}},
   get gear(){return gear;},get look(){return look;},get started(){return started;},get paused(){return paused;},get ang(){return ang;},get trav(){return trav;},get xray(){return xray;},setCam(i){camMode=i;free=false;snap=true;},setAng(a){ang=angT=a;setAngle();remote();},
   sim(sec,inp){const n=Math.round(sec*120);for(let i=0;i<n;i++){if(inp)Object.assign(IN,typeof inp==='function'?inp(i/120):inp);else autoInput();belt(PH);step(PH);if(R.mode==='crash')break;}return{t:+ST.t.toFixed(2),mode:R.mode,x:+P.x.toFixed(2),s:+P.s.toFixed(2),rel:+(R.rel*3.6).toFixed(1),turns:ST.turns,dist:Math.round(ST.dist),msg:R.mode==='crash'?$('toast').textContent.split('\n')[0]:''};}};
 await new Promise(r=>requestAnimationFrame(t=>{frame(t);requestAnimationFrame(r);}));

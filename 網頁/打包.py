@@ -88,16 +88,20 @@ def flat(pts, nd=1, step=1, dims=2):
 
 
 def card_image(R):
-    """首頁那張圖：首頁.json「圖」指定用哪一張預覽圖（檔名開頭，例如 "03"），沒寫用 01。"""
-    d = R.previews
-    k = CONF.get("圖", {}).get(R.name, "01") + "_"
-    fs = sorted(f for f in os.listdir(d) if f.startswith(k) and f.lower().endswith((".jpg", ".jpeg", ".png"))) if os.path.isdir(d) else []
-    if not fs:
-        return ""
-    im = Image.open(os.path.join(d, fs[0])).convert("RGB")
-    w, h = im.size
-    if R.cfg.get("類型") != "滑雪機":
-        im = im.crop((int(w * 0.02), int(h * 0.12), int(w * 0.98), int(h * 0.90)))      # 切掉預覽圖上面的標題和下面的圖例，卡片自己有字
+    """優先用實際遊玩截圖，缺圖時沿用首頁設定的預覽圖。"""
+    shot = os.path.join(HERE, "畫面", "封面", R.code + ".jpg")
+    if os.path.isfile(shot):
+        im = Image.open(shot).convert("RGB")
+    else:
+        d = R.previews
+        k = CONF.get("圖", {}).get(R.name, "01") + "_"
+        fs = sorted(f for f in os.listdir(d) if f.startswith(k) and f.lower().endswith((".jpg", ".jpeg", ".png"))) if os.path.isdir(d) else []
+        if not fs:
+            return ""
+        im = Image.open(os.path.join(d, fs[0])).convert("RGB")
+        w, h = im.size
+        if R.cfg.get("類型") != "滑雪機":
+            im = im.crop((int(w * 0.02), int(h * 0.12), int(w * 0.98), int(h * 0.90)))      # 切掉預覽圖上面的標題和下面的圖例，卡片自己有字
     im = im.resize((IMG_W, int(round(IMG_W * im.size[1] / float(im.size[0])))), Image.LANCZOS)
     b = io.BytesIO()
     im.save(b, "JPEG", quality=80, optimize=True, progressive=True)
@@ -329,6 +333,9 @@ def machine_code(tpl):
 tpl = open(OPT["版型"] if isinstance(OPT.get("版型"), str) else os.path.join(HERE, "頁面.html"), encoding="utf-8").read()
 assert tpl.count("/*__SITE__*/") == 1 and tpl.count("<!--__DATA__-->") == 1, "頁面.html 裡 /*__SITE__*/ 和 <!--__DATA__--> 應該各剛好一處"
 assert tpl.count("/*__滑雪機__*/") == 1 and tpl.count("/*__滑雪機樣式__*/") == 1, "頁面.html 裡滑雪機的兩個記號應該各剛好一處"
+# 公開版和自用版共用畫面。防止把工作區尚未發布的體感測試一起帶到公開資料夾。
+if (OPT.get("公開版") or os.path.realpath(OUTDIR) == os.path.realpath(os.path.join(ROOT,"docs"))) and ("Insta360" in tpl or "BD.x3" in tpl):
+    sys.exit("版型含私人 X3 程式。請以 --版型 指定公開版的網頁/頁面.html。")
 os.makedirs(OUTDIR, exist_ok=True)
 cards, blobs, codes = [], [], set()
 for n in NAMES:
@@ -343,6 +350,24 @@ for n in NAMES:
 
 has = bool(MACHINE) and MACHINE[0].name not in SKIP
 tpl = tpl.replace("/*__滑雪機__*/", machine_code(tpl) if has else "const machine=null;").replace("/*__滑雪機樣式__*/", open(os.path.join(MACHINE[0].dir, "機台.css"), encoding="utf-8").read() if has else "")
+# 先展開室內機台，再把共用動作和控制程式放進兩個場景。
+def view(*names):
+    parts = []
+    for name in names:
+        with open(os.path.join(HERE, "畫面", name), encoding="utf-8") as f:
+            parts.append(f.read())
+    return "\n".join(parts)
+
+if "/*__SHARED_RIDE__*/" in tpl:
+    assert tpl.count("/*__SHARED_RIDE__*/") == (2 if has else 1)
+    tpl = tpl.replace("/*__SHARED_RIDE__*/", view("rider.js", "controls.js"))
+    tpl = tpl.replace("/*__MOUNTAIN__*/", view("lod.js", "forest.js", "snow.js", "village.js", "tour.js", "mountain.js"))
+    tpl = tpl.replace("/*__STUDIO__*/", view("studio.js") if has else "")
+    tpl = tpl.replace("/*__CLUB_CSS__*/", view("club.css")).replace("<!--__CLUB_UI__-->", view("controls.html"))
+    engine = view("three-r170.js")
+    assert "</script" not in engine.lower()
+    tpl = tpl.replace("/*__THREE__*/", engine)
+
 inline, written = [], []
 if DATA_URL:
     for c in cards:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>一路滑到掛 All U Can Club</title>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>/*__THREE__*/</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b9d2ee;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -146,6 +146,7 @@ body{height:100vh;min-height:400px;position:relative}
 @media (max-height:640px){#body:not(.big){right:148px;bottom:60px}}
 @media (max-height:520px){#mini{width:96px;height:96px}#bar{top:116px;display:grid;grid-template-columns:auto auto;gap:4px 6px}#bar button{height:26px;width:108px}#body:not(.big){right:246px}}
 /*__滑雪機樣式__*/
+/*__CLUB_CSS__*/
 </style>
 </head>
 <body>
@@ -155,6 +156,7 @@ body{height:100vh;min-height:400px;position:relative}
 <canvas id="c" tabindex="0"></canvas>
 <div id="labels"></div>
 <div id="hud">
+<!--__CLUB_UI__-->
   <div id="course"><i id="cdot"></i><span id="cname">—</span></div>
   <div id="score"></div>
   <canvas id="mini" width="248" height="248"></canvas>
@@ -210,6 +212,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SITE=JSON.parse($('site').textContent),RS=SITE.resorts,ONE=RS.length===1;
 const stage=$('stage'),pick=$('pick'),TPL=stage.innerHTML;
+let clubHD=true;
 let cur=null,ctl=null,busy=false,hashOK=false;
 
 // ---- 選雪場 ----
@@ -220,7 +223,7 @@ function setReg(i){reg=i;const ids=REG[i].ids,n=ids.length;
   document.querySelectorAll('.rc').forEach(b=>{b.hidden=!ids.includes(b.id.slice(5));});
   document.querySelectorAll('#rg button').forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-pressed',k===i);});
   $('grid').style.setProperty('--cols',n<=2?n:n===4?2:n<=9?3:4);pick.scrollTop=0;}
-$('ptitle').innerHTML=esc(SITE.title)+'<small>'+esc(SITE.en)+'</small>';
+$('ptitle').innerHTML=stage.querySelector('.wordmark svg').outerHTML+esc(SITE.title)+'<small>'+esc(SITE.en)+'</small>';
 $('psub').innerHTML=esc(SITE.sub||'')+(REG.length>1?'<span class="kh">　按 <kbd>'+RK[0]+'</kbd>–<kbd>'+RK[REG.length-1]+'</kbd> 換地區，數字鍵直接進去</span>':'<span class="kh">　按 <kbd>1</kbd>–<kbd>'+Math.min(9,RS.length)+'</kbd> 直接進去</span>');$('foot').textContent=(SITE.foot||[]).join('');
 REG.forEach((g,gi)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<kbd>'+RK[gi]+'</kbd>'+esc(g.n)+'<i>'+g.ids.length+' 座</i>';b.onclick=()=>{setReg(gi);b.blur();};$('rg').appendChild(b);});$('rg').hidden=REG.length<2;
 REG.forEach((g,gi)=>inReg(gi).forEach((r,i)=>{const b=document.createElement('button');b.className='rc'+(r.off?' off':'');b.id='card-'+r.id;
@@ -268,8 +271,8 @@ async function run(D,SIG){
 const on=(t,f,o)=>addEventListener(t,f,Object.assign({signal:SIG},o||{}));
 const prog=(p,t)=>{$('loadb').style.width=p+'%';if(t)$('loadt').textContent=t;return new Promise(r=>setTimeout(r,0));};
 let THREE;
-try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');}
-catch(e){fail('3D 引擎載入失敗，請確認網路後重新整理。');return;}
+try{THREE=window.THREE;if(!THREE)throw Error('Three.js');}
+catch(e){fail('3D 引擎未載入，請重新開啟完整的遊戲檔案。');return;}
 
 // ================= 基本工具 =================
 const {XMIN,XMAX,YMIN,YMAX,STEP,nx,ny,ZB}=D.meta;
@@ -361,6 +364,7 @@ try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'hig
 catch(e){fail('這個瀏覽器開不了 3D 繪圖（WebGL），換一個瀏覽器試試。');return;}
 let PR=Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(PR);
 const scene=new THREE.Scene();
+let snowMesh,peaks,refreshTiles,graphics,tour;
 const HOR=new THREE.Color(0xcfe0f2),ZEN=new THREE.Color(0x3b7bd4);
 scene.fog=new THREE.Fog(HOR,500,12000);
 const camera=new THREE.PerspectiveCamera(62,1,0.4,30000);
@@ -436,7 +440,7 @@ terrMat.onBeforeCompile=sh=>{sh.uniforms.detailMap={value:detTex};
  const idx=new Uint32Array((nx-1)*(ny-1)*6);let o=0;
  for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;idx[o++]=a;idx[o++]=b;idx[o++]=d;idx[o++]=a;idx[o++]=d;idx[o++]=c;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(new THREE.BufferAttribute(idx,1));
- const terr=new THREE.Mesh(geo,terrMat);terr.frustumCulled=false;scene.add(terr);
+ const terr=snowMesh=new THREE.Mesh(geo,terrMat);refreshTiles=splitMountain(snowMesh,geo);terr.frustumCulled=false;scene.add(terr);
  // 邊緣往下的裙邊
  const ring=[];for(let i=0;i<nx;i++)ring.push(i);for(let j=1;j<ny;j++)ring.push(j*nx+nx-1);for(let i=nx-2;i>=0;i--)ring.push((ny-1)*nx+i);for(let j=ny-2;j>=0;j--)ring.push(j*nx);
  const sp=new Float32Array(ring.length*6),si=[];
@@ -457,7 +461,7 @@ await prog(45,'堆遠山…');
    col[k*3]=lerp(0.60,0.93,w);col[k*3+1]=lerp(0.67,0.95,w);col[k*3+2]=lerp(0.79,0.99,w);
    if(i<N&&j<N){const a=k,b=k+1,c=k+N+1,e=c+1;idx.push(a,c,b,b,c,e);}}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
- const far=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));far.frustumCulled=false;scene.add(far);}
+ const far=peaks=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true}));far.frustumCulled=false;scene.add(far);}
 
 // ---- 幾何合併小工具（帶頂點顏色）----
 function merged(parts){let n=0;const gs=parts.map(p=>{const g=p.g.index?p.g.toNonIndexed():p.g;n+=g.attributes.position.count;return g;});
@@ -615,6 +619,9 @@ function poseSki(c,arm,grab,plow,lead,push,fv){fv=fv||0;const fa=Math.abs(fv);
   setLimb(LB.torso,0,hipH-0.04,hz,0,sy,sz);
   head.position.set(0,sy+0.17,sz-0.05-0.04*c);gog.position.set(0.095*fv,sy+0.18,sz-0.05-0.04*c-(0.095+0.02*c)*(1-fa));gog.rotation.y=fa*Math.PI/2;
 }
+/*__SHARED_RIDE__*/
+let panel=null;
+const person=alpineRider();
 pose(0.15,0,0);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(0.62,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1c3157,transparent:true,opacity:0.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));scene.add(blob);
 
@@ -632,7 +639,7 @@ const TR=900,trMat=new THREE.MeshBasicMaterial({color:0xb4c4e0,transparent:true,
 const trIdx=new THREE.BufferAttribute(new Uint32Array((TR-1)*6),1);for(let i=0;i<TR-1;i++){const a=i*2;trIdx.array.set([a,a+1,a+3,a,a+3,a+2],i*6);}
 function mkTrail(){const pos=new Float32Array(TR*6),geo=new THREE.BufferGeometry();for(let i=0;i<TR*2;i++)pos[i*3+1]=-1e5;
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(trIdx);const m=new THREE.Mesh(geo,trMat);m.frustumCulled=false;scene.add(m);
-  const o={pos,push(ax,ay,az,bx,by,bz){pos.copyWithin(6,0,(TR-1)*6);pos[0]=ax;pos[1]=ay;pos[2]=az;pos[3]=bx;pos[4]=by;pos[5]=bz;geo.attributes.position.needsUpdate=true;},
+  const o={pos,mesh:m,push(ax,ay,az,bx,by,bz){pos.copyWithin(6,0,(TR-1)*6);pos[0]=ax;pos[1]=ay;pos[2]=az;pos[3]=bx;pos[4]=by;pos[5]=bz;geo.attributes.position.needsUpdate=true;},
     cut(){o.push(pos[0],pos[1],pos[2],pos[0],pos[1],pos[2]);}};return o;}
 const trA=mkTrail(),trB=mkTrail();
 let trLast=V3(1e9,0,0),trBroken=true;
@@ -687,6 +694,7 @@ function bounds(){const m=28;let hit=false;
   if(P.z<ZMIN+m){P.z=ZMIN+m;if(V.z<0)V.z=0;hit=true;}else if(P.z>ZMAX-m){P.z=ZMAX-m;if(V.z>0)V.z=0;hit=true;}
   if(hit&&T-edgeT>4){edgeT=T;toast('到地圖邊界了，按 M 換個地方',2200);}}
 function physStep(dt){
+  if(tour?.active)tour.steer(dt);
   T+=dt;
   if(R.mode==='crash'){
     R.crashT-=dt;V.y-=G*dt;P.addScaledVector(V,dt);const h=groundH(P.x,P.z);
@@ -770,6 +778,7 @@ function faceStep(dt){
   _t2.copy(V).addScaledVector(N,-V.dot(N));const sl=_t2.length();if(sl>0)V.addScaledVector(_t2,-Math.min(1,FACEDEC*dt/sl));   // 貼著雪面的速度一路減到 0
   R.slip=Math.abs(V.dot(SD));R.surf=surfAt(P.x,P.z);}
 function spawnAt(X,Z,heading,ci){
+  graphics?.clear();tour?.stop();
   X=clamp(X,XMIN+40,XMAX-40);Z=clamp(Z,ZMIN+40,ZMAX-40);
   P.set(X,groundH(X,Z),Z);V.set(0,0,0);R.heading=heading;R.mode='ride';R.air=false;R.steer=0;R.charge=0;R.jumpWas=false;R.sw=false;R.face=false;R.lastContact=T;R.stuck=0;
   groundN(X,Z,N);R.n.copy(N);F.set(Math.sin(heading),0,-Math.cos(heading));F.addScaledVector(N,-F.dot(N)).normalize();SD.crossVectors(F,N);groundQuat(R.q);
@@ -832,7 +841,7 @@ function initAudio(){if(AC)return;try{const Ctx=window.AudioContext||window.webk
 function thump(a){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(38,t+0.18);g.gain.setValueAtTime(0.5*a,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.26);}catch(e){}}
 function pop(){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(420,t+0.09);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.12);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.13);}catch(e){}}
 function updAudio(){if(!AC)return;const t=AC.currentTime,sp=V.length(),act=R.mode==='ride'&&!paused;
-  windG.gain.setTargetAtTime(act?Math.min(0.5,sp*sp/1600*0.42+0.015):(lift?0.08:0.01),t,0.12);windF.frequency.setTargetAtTime(260+sp*38,t,0.15);
+  windG.gain.setTargetAtTime(act?Math.min(0.5,sp*sp/1600*0.42+0.015):(lift&&!paused?0.08:0),t,0.12);windF.frequency.setTargetAtTime(260+sp*38,t,0.15);
   carveG.gain.setTargetAtTime(act&&R.onSnow?clamp(R.slip*0.045+Math.abs(R.steer)*sp*0.006+(IN.brake?sp*0.02:0)+sp*0.0012,0,0.32):0,t,0.06);}
 
 // ================= 滑雪時右上角的小地圖 =================
@@ -860,9 +869,9 @@ function drawMini(){const S=248,span=330,px=span/MW*MAPW,py=span/MH*MAPH,x=m2x(P
 // ================= 兩個狀態：地圖（look）和滑雪 =================
 let look=true,helpOpen=false,started=false,sel=-1,selL=-1,selM=-1;
 const stageEl=$('stage');
-function syncPause(){paused=look||helpOpen;}
+function syncPause(){paused=look||helpOpen||!!panel?.held;}
 function showHelp(v){helpOpen=v;$('help').style.display=v?'flex':'none';syncPause();if(v)$('helpx').focus();else canvas.focus();}
-function setLook(v){look=v;stageEl.classList.toggle('look',v);syncPause();ptr.clear();rbMesh.visible=v;if(peakSp)peakSp.visible=!v;
+function setLook(v){if(v)panel?.close();look=v;stageEl.classList.toggle('look',v);syncPause();ptr.clear();rbMesh.visible=v;if(peakSp)peakSp.visible=!v;
   if(v){for(const k in keys)keys[k]=false;touch.id=-1;touch.steer=0;touch.tuck=touch.brake=false;$('go').textContent=primaryText();}
   else{camera.near=0.4;camera.far=30000;camera.updateProjectionMatrix();scene.fog.near=500;scene.fog.far=12000;camSnap=true;}
   resize();canvas.focus({preventScroll:true});}
@@ -871,7 +880,7 @@ function primaryText(){return sel>=0?'從 '+courses[sel].short+' 起點滑':star
 function ride(ci){if(ci>=0){if(auto.on)toggleAuto();spawnCourse(ci);}else if(!started)toast(startToast,2200);
   started=true;initAudio();if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});setLook(false);}
 function primary(){const s=sel;if(s>=0)select(s);ride(s);}
-function toggleAuto(){auto.on=!auto.on;auto.ci=-1;$('bauto').classList.toggle('on',auto.on);toast(auto.on?'自動示範：開（再按 P 接手）':'換你滑',1500);if(!auto.on){IN.steer=0;IN.tuck=IN.brake=IN.jump=false;}}
+function toggleAuto(){if(tour?.active){panel.release();return;}auto.on=!auto.on;auto.ci=-1;$('bauto').classList.toggle('on',auto.on);toast(auto.on?'自動示範：開（再按 P 接手）':'換你滑',1500);if(!auto.on){IN.steer=0;IN.tuck=IN.brake=IN.jump=false;}}
 function setGear(g,init){g=g==='ski'?'ski':'board';const ch=g!==gear;gear=g;K=GEAR[g];SKI=g==='ski';
   boardG.visible=!SKI;skiG.visible=SKI;poleL.visible=poleR.visible=SKI;LB.torso.userData.w=SKI?.42:.25;LB.torso.userData.d=SKI?.25:.42;
   if(SKI)R.sw=false;bodyG.rotation.y=(!SKI&&R.sw)?Math.PI:0;bodyG.scale.x=(!SKI&&goofy)?-1:1;pivotVis=0;trailCut();
@@ -881,8 +890,8 @@ function setGear(g,init){g=g==='ski'?'ski':'board';const ch=g!==gear;gear=g;K=GE
 function toggleGear(){setGear(SKI?'board':'ski');}
 function toggleSound(){muted=!muted;if(master)master.gain.value=muted?0:0.9;$('bsnd').classList.toggle('on',muted);toast(muted?'靜音':'聲音開',900);}
 function nextCam(){camMode=(camMode+1)%3;toast(['跟拍視角','遠景視角','第一人稱'][camMode],900);camSnap=true;}
-function doReset(){if(spawnPt.ci>=0)spawnCourse(spawnPt.ci);else spawnAt(spawnPt.x,spawnPt.z,spawnPt.h);if(auto.on){auto.ci=-1;}}
-function tryLift(){if(lift){lift.t=1;return;}const l=nearLift();if(l&&V.length()<9)rideLift(l);else if(l)toast('先慢下來再搭纜車',1200);else toast('這裡沒有纜車站，按 M 看地圖',1600);}
+function doReset(){if(tour?.active){tour.restart();return;}if(spawnPt.ci>=0)spawnCourse(spawnPt.ci);else spawnAt(spawnPt.x,spawnPt.z,spawnPt.h);if(auto.on){auto.ci=-1;}}
+function tryLift(){if(tour?.active)panel.release();if(lift){lift.t=1;return;}const l=nearLift();if(l&&V.length()<9)rideLift(l);else if(l)toast('先慢下來再搭纜車',1200);else toast('這裡沒有纜車站，按 M 看地圖',1600);}
 if(!ONE)$('helphome').hidden=false;$('bhome').hidden=ONE;$('bhome').onclick=leave;$('bmap').onclick=()=>setLook(true);$('bhelp').onclick=()=>showHelp(true);$('helpx').onclick=()=>showHelp(false);
 $('breset').onclick=()=>{doReset();canvas.focus();};$('bgear').onclick=()=>{toggleGear();canvas.focus();};$('bcam').onclick=()=>{nextCam();canvas.focus();};$('bauto').onclick=()=>{toggleAuto();canvas.focus();};$('bsnd').onclick=()=>{toggleSound();canvas.focus();};$('prompt').onclick=()=>tryLift();
 $('bbody').hidden=$('helpbody').hidden=!bodyCan();$('bbody').onclick=()=>{toggleBody();canvas.focus();};
@@ -901,20 +910,21 @@ on('keydown',e=>{const ae=document.activeElement,B=ae&&/^(BUTTON|SUMMARY|A)$/.te
       case'Escape':if(sel>=0)select(sel);else if(selL>=0)focusLift(-1);else if(selM>=0)focusMark(-1);else if(started)ride(-1);break;
       case'KeyB':toggleGear();break;case'KeyH':if(!ONE)leave();break;}
     return;}
+  if(panel?.hotkey(e.code)){e.preventDefault();return;}
   keys[e.code]=true;
   switch(e.code){case'KeyM':setLook(true);break;case'KeyH':if(!ONE)leave();break;
     case'KeyR':doReset();break;case'KeyC':nextCam();break;case'KeyP':toggleAuto();break;case'KeyN':toggleSound();break;case'KeyB':toggleGear();break;case'KeyE':tryLift();break;case'KeyT':if(bodyCan())toggleBody();break;}});
 on('keyup',e=>{keys[e.code]=false;});
 on('blur',()=>{ptr.clear();for(const k in keys)keys[k]=false;touch.id=-1;touch.steer=0;touch.tuck=touch.brake=false;tJump=tBrake=false;});
 const touch={id:-1,x0:0,y0:0,steer:0,tuck:false,brake:false};let tJump=false,tBrake=false,isTouch=false;
-canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});if(look){ovDown(e);return;}if(e.pointerType!=='touch')return;if(!isTouch){isTouch=true;$('touch').style.display='block';}
+canvas.addEventListener('pointerdown',e=>{canvas.focus({preventScroll:true});if(look){ovDown(e);return;}if(e.pointerType!=='touch')return;panel?.release();if(!isTouch){isTouch=true;$('touch').style.display='block';}
   if(touch.id<0&&e.clientX<innerWidth*0.6){touch.id=e.pointerId;touch.x0=e.clientX;touch.y0=e.clientY;}});
 on('pointermove',e=>{if(look){ovMove(e);return;}if(e.pointerId!==touch.id)return;touch.steer=clamp((e.clientX-touch.x0)/55,-1,1);const dy=e.clientY-touch.y0;touch.tuck=dy<-28;touch.brake=dy>28;});
 const tEnd=e=>{if(ptr.has(e.pointerId)){ptr.delete(e.pointerId);if(look&&e.type==='pointerup'&&dragMoved<6&&!ptr.size)ovClick(e);return;}if(e.pointerId===touch.id){touch.id=-1;touch.steer=0;touch.tuck=touch.brake=false;}};on('pointerup',tEnd);on('pointercancel',tEnd);
 on('touchstart',()=>{if(!isTouch){isTouch=true;$('touch').style.display='block';}},{passive:true});
 const hold=(el,set)=>{el.addEventListener('pointerdown',e=>{e.preventDefault();set(true);});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>set(false)));};
 hold($('tj'),v=>tJump=v);hold($('tb'),v=>tBrake=v);
-function readInput(){IN.face=false;if(auto.on){autoInput();return;}
+function readInput(){IN.face=false;if(tour?.active)return;if(auto.on){autoInput();return;}
   const b=BD.ok&&!R.air?BD:null;   // 體感：騰空時不算（免得落地一蹲就翻跟斗）
   IN.steer=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touch.steer+(b?b.steer:0),-1,1);
   IN.tuck=!!(keys.KeyW||keys.ArrowUp||touch.tuck||(b&&b.tuck));IN.brake=!!(keys.KeyS||keys.ArrowDown||touch.brake||tBrake);IN.jump=!!(keys.Space||tJump||(b&&performance.now()<b.jumpT));IN.grab=!!(keys.ShiftLeft||keys.ShiftRight);
@@ -927,7 +937,7 @@ function readInput(){IN.face=false;if(auto.on){autoInput();return;}
 // 用 0.10.21：這一版不會回傳使用統計（1.x 會送到 Google，所以不用）。
 const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21',MPM='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const BD={on:false,busy:false,ok:false,steer:0,tuck:false,hands:false,jumpT:0,jumpAt:0,upT:0,offT:0,seenT:0,gen:0,cal:null,c0:null,py:0,pose:null,vid:null,stream:null,lastV:-1,lastD:0,msg:'',side:true,asp:1.333,lead:null,ls:0,ld:0,front:false,wfs:0,test:null};
-function bodyCan(){try{const md=navigator.mediaDevices;if(!md||!md.getUserMedia)return false;const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('camera'))return false;return true;}catch(e){return false;}}
+function bodyCan(){if(window.origin==="null"&&location.protocol!=="file:")return false;try{const md=navigator.mediaDevices;if(!md||!md.getUserMedia)return false;const fp=document.featurePolicy||document.permissionsPolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('camera'))return false;return true;}catch(e){return false;}}
 function bodyMsg(s){if(BD.msg!==s){BD.msg=s;$('bodyt').textContent=s;}$('body').classList.toggle('big',!BD.ok);}
 function bodyStop(){BD.on=false;BD.ok=false;BD.steer=0;BD.tuck=BD.hands=false;BD.jumpT=0;BD.upT=0;BD.cal=BD.c0=null;BD.lead=null;BD.ls=0;BD.front=false;
   if(BD.stream){BD.stream.getTracks().forEach(t=>t.stop());BD.stream=null;}if(BD.vid){BD.vid.srcObject=null;BD.vid=null;}
@@ -953,7 +963,7 @@ async function bodyStart(){
       toast(step==='lib'?'體感開不起來：追蹤模型載入失敗（要連網路）':n==='NotFoundError'||n==='OverconstrainedError'?'找不到鏡頭':n==='NotReadableError'?'鏡頭被別的程式佔用':'開不了鏡頭：沒有允許使用相機',3200);}}
   }finally{if(gen===BD.gen)BD.busy=false;}
 }
-function toggleBody(){if(BD.busy){BD.gen++;BD.busy=false;bodyStop();toast('體感：關',1200);}else if(BD.on){bodyStop();toast('體感：關',1200);}else bodyStart();}
+function toggleBody(){panel?.release();if(BD.busy){BD.gen++;BD.busy=false;bodyStop();toast('體感：關',1200);}else if(BD.on){bodyStop();toast('體感：關',1200);}else bodyStart();}
 SIG.addEventListener('abort',bodyStop);
 // 把一格的人體關鍵點換成操控。lm：33 個點（x、y 是畫面比例，沒有左右鏡射）；asp：畫面寬高比；now：毫秒；dt：秒
 // 雙板：正面站，看肩線歪幾度。轉成側身＝兩支板打橫煞車（Jerry 2026-12-17 01:08）；哪一側靠鏡頭＝哪一側朝前，板子就往那邊打橫。
@@ -1063,21 +1073,23 @@ function updateCamera(dt){
   const vh=R.face?R.fall:R.heading;_c1.set(Math.sin(vh),0,-Math.cos(vh));   // 板子打橫時鏡頭看山下，不跟著板頭轉
   if(hs>2.5&&!R.face){const w=R.air?1:0.6;_c1.multiplyScalar(1-w).addScaledVector(_c2.set(V.x/hs,0,V.z/hs),w);if(_c1.lengthSq()<0.01)_c1.set(V.x/hs,0,V.z/hs);_c1.normalize();}
   if(camSnap)camDir.copy(_c1);else{camDir.lerp(_c1,1-Math.exp(-3.4*dt));if(camDir.lengthSq()<0.01)camDir.copy(_c1);camDir.normalize();}
-  let tf=62+18*sstep(5,38,sp);
+  let tf=camMode===0?54+13*sstep(4,29,sp):62+18*sstep(5,38,sp);
   if(camMode===2){
     _c2.copy(R.n);if(R.air)_c2.set(0,1,0);
     camPos.copy(P).addScaledVector(_c2,1.55).addScaledVector(camDir,0.15);
     const dn=hs>2?clamp(V.y/sp,-0.7,0.4):-0.12;camLook.copy(camPos).addScaledVector(camDir,10);camLook.y+=10*dn-0.6;
     camera.position.copy(camPos);_c1.set(0,1,0).applyAxisAngle(camDir,R.face?0:leanVis*0.45);camera.up.copy(_c1);camera.lookAt(camLook);tf+=8;
   }else{
-    const far=camMode===1,dist=(far?15:6.4)+sp*(far?0.14:0.075),up=far?6:2.3;
-    _c2.copy(P).addScaledVector(camDir,-dist);_c2.y=P.y+up;const gh=groundH(_c2.x,_c2.z)+(far?3.2:1.7);if(_c2.y<gh)_c2.y=gh;
+    const far=camMode===1,dist=far?15+sp*.14:(camera.aspect<.76?4.12:3.10)+Math.min(sp,26)*.018,up=far?6:1.37;
+    _c2.copy(P).addScaledVector(camDir,-dist);
+    const off=far||SKI?0:(goofy?1:-1)*Math.min(1.53,camera.aspect*1.67);
+    _c2.x-=camDir.z*off;_c2.z+=camDir.x*off;_c2.y=P.y+up;const gh=groundH(_c2.x,_c2.z)+(far?3.2:1.28);if(_c2.y<gh)_c2.y=gh;
     if(camSnap)camPos.copy(_c2);else{const k=1-Math.exp(-7*dt),ky=1-Math.exp(-4.5*dt);camPos.x+=(_c2.x-camPos.x)*k;camPos.z+=(_c2.z-camPos.z)*k;camPos.y+=(_c2.y-camPos.y)*ky;}
     const g2=groundH(camPos.x,camPos.z)+1.0;if(camPos.y<g2)camPos.y=g2;
-    _c1.copy(P).addScaledVector(camDir,2.5+sp*0.14);_c1.y=P.y+1.0+clamp(V.y*0.06,-1.2,0.8);
+    _c1.copy(P).addScaledVector(camDir,far?2.5+sp*.14:1.65);_c1.x-=camDir.z*off*.13;_c1.z+=camDir.x*off*.13;_c1.y=P.y+1.1+clamp(V.y*.065,-1.15,.3);
     if(camSnap)camLook.copy(_c1);else camLook.lerp(_c1,1-Math.exp(-12*dt));
-    camera.position.copy(camPos);camera.up.set(0,1,0);camera.lookAt(camLook);
-    if(sp>22){const a=(sp-22)*0.0016;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;}
+    camera.position.copy(camPos);camera.up.set(0,1,0);if(!far)camera.up.applyAxisAngle(camDir,-leanVis*.068);camera.lookAt(camLook);
+    if(dt>0&&sp>22){const a=(sp-22)*0.0016;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;}
   }
   fov+=(tf-fov)*(1-Math.exp(-3*dt));if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
   camSnap=false;
@@ -1253,7 +1265,7 @@ function updateRider(dt){
       trBroken=false;trLast.copy(P);}
   }else trailCut();
   // 噴雪
-  if(R.mode==='ride'&&R.onSnow&&sp>2){const pw=(R.slip*0.9+Math.abs(tr_(sp))*sp*0.11+(IN.brake?sp*0.5:0))*(R.surf===2?1:1.8);let n=Math.min(10,pw*dt*28);n=(n|0)+(Math.random()<n%1?1:0);
+  if(dt>0&&R.mode==='ride'&&R.onSnow&&sp>2){const pw=(R.slip*0.9+Math.abs(tr_(sp))*sp*0.11+(IN.brake?sp*0.5:0))*(R.surf===2?1:1.8);let n=Math.min(10,pw*dt*28);n=(n|0)+(Math.random()<n%1?1:0);
     const sg=Math.sign(V.dot(SD))||Math.sign(-R.steer)||1;
     for(let i=0;i<n;i++){const r=Math.random();emit(P.x+SD.x*sg*0.15+F.x*(r-0.5)*1.2,P.y+0.08,P.z+SD.z*sg*0.15+F.z*(r-0.5)*1.2,V.x*0.35+SD.x*sg*(1.5+Math.random()*3),0.8+Math.random()*2.2,V.z*0.35+SD.z*sg*(1.5+Math.random()*3),0.35+Math.random()*0.45);}}
 }
@@ -1289,14 +1301,16 @@ function frame(now){
     else{acc+=dt;let n=0;while(acc>=PH&&n<14){physStep(PH);acc-=PH;n++;}if(n===14)acc=0;}
     updParticles(dt);
   }
+  if(panel.held&&!look)dt=0;
   animT+=dt;updateCarriers(animT);
   updateRider(dt);updateCamera(dt);if(look)updLabels();
   sky.position.copy(camera.position);
   for(let i=0;i<tiles.length;i++){const t=tiles[i],d=Math.hypot(camera.position.x-t.cx,camera.position.z-t.cz),hi=d<treeHiDist;t.hi.visible=hi;t.lo.visible=!hi&&d<treeFar;}
+  graphics.sync(dt);
   renderer.render(scene,camera);
   updateHud(now);updAudio();
   // 太慢就自動降畫質
-  if(started&&!look){fAvg+=(dt*1000-fAvg)*0.05;fN++;if(fN>150&&fAvg>30&&qLevel<3){qLevel++;fN=0;fAvg=20;
+  if(started&&!look&&!paused){fAvg+=(dt*1000-fAvg)*0.05;fN++;if(fN>150&&fAvg>30&&qLevel<3){qLevel++;fN=0;fAvg=20;
     if(qLevel===1){PR=Math.min(PR,1.25);renderer.setPixelRatio(PR);resize();}else if(qLevel===2){PR=1;renderer.setPixelRatio(1);resize();treeHiDist=300;}else{treeHiDist=180;treeFar=1500;}}}
 }
 on('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});});
@@ -1308,9 +1322,13 @@ buildPanel();
 {let g='';try{g=localStorage.getItem('ski-gear')||'';}catch(e){}setGear(g,true);}
 spawnCourse(startCi);$('toast').style.opacity=0;
 $('credit').textContent=GM.credit||'';
+/*__MOUNTAIN__*/
+tour=makeTour();
+panel=makeControls({tour});
+graphics=mountainGraphics();
 sortLabels();setLook(true);ovReset();ovCam(0,true);
 // 測試用
-window.__g={P,V,R,ST,IN,auto,courses,lifts,kickers,tiles,spawnCourse,dropAt,rideLift,groundH,surfAt,toggleAuto,renderer,camera,setGear,setLook,ride,primary,select,focusLift,ov,ovG,LBL,HOME,body:{BD,feed:bodyFeed,start:bodyStart,stop:bodyStop,toggle:toggleBody,can:bodyCan,get goofy(){return goofy;}},
+window.__g={panel,person,tour,scene,P,V,R,ST,IN,auto,courses,lifts,kickers,tiles,spawnCourse,dropAt,rideLift,groundH,surfAt,toggleAuto,renderer,camera,setGear,setLook,ride,primary,select,focusLift,ov,ovG,LBL,HOME,body:{BD,feed:bodyFeed,start:bodyStart,stop:bodyStop,toggle:toggleBody,can:bodyCan,get goofy(){return goofy;}},
   get gear(){return gear;},get look(){return look;},get started(){return started;},get sel(){return sel;},get selL(){return selL;},get paused(){return paused;},
   vis(){return{board:boardG.visible,ski:skiG.visible,poles:poleL.visible,plow:+plowVis.toFixed(2),skid:+skidVis.toFixed(2),pivot:+pivotVis.toFixed(2)};},
   sim(sec,inp){const n=Math.round(sec*120);for(let i=0;i<n;i++){if(lift){lift.t+=PH/lift.dur;T+=PH;if(lift.t>=1)liftArrive();continue;}if(inp)Object.assign(IN,inp);else if(auto.on)autoInput();physStep(PH);}

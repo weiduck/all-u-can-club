@@ -1,0 +1,142 @@
+#hud{background:linear-gradient(to bottom,#0a234538,transparent 20%,transparent 68%,#071d384f 100%);text-shadow:0 2px 7px #07193466}
+#alpine{position:absolute;inset:0;font-family:-apple-system,"PingFang TC",sans-serif;color:white;text-shadow:none}
+#alpine button{pointer-events:auto;font:inherit;font-size:14px;font-weight:680;cursor:pointer;letter-spacing:.035em;background:transparent;color:#fff;border:0;border-radius:30px;height:36px;min-width:62px;padding:0 15px;touch-action:manipulation}
+#alpine button:hover{background:#ffffff21}
+#alpine button:focus-visible{outline:2px solid #83dffd}
+#alpine .switch,#rideDock,#demoLabel,.wordmark{display:flex;align-items:center;position:absolute;gap:3px}
+#alpine .switch,#rideDock{z-index:2;border:1px solid #ffffff55;border-radius:34px;padding:4px;box-shadow:0 3px 22px #10264829;background:#0e233aeb}
+#alpine .switch{top:20px;right:21px}
+#alpine button[aria-pressed=true]{background:#f7fafc;color:#0a1d36}
+#alpine #manual{background:#ff6c2b;color:#171f2e;font-weight:750}
+#alpine #tools{padding:0 8px;min-width:38px;letter-spacing:2px}
+#rideDock{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#rideDock .line{position:absolute;left:10%;right:10%;bottom:-9px;background:#ffffff66;height:3px;border-radius:3px;overflow:hidden}
+#progress{height:100%;background:#fe6927;width:0;display:block}
+#demoLabel{bottom:81px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;letter-spacing:.12em;gap:7px;color:#0c263d;background:#f5fbffda;padding:4px 12px;border-radius:20px;white-space:nowrap}
+#demoLabel i{background:#ff641e;width:7px;height:7px;border-radius:100%}
+#alpine .wordmark{left:22px;top:18px;gap:10px;filter:drop-shadow(0 1px 5px #18335480)}
+.wordmark small{font:800 11px/1.2 -apple-system,sans-serif;letter-spacing:.14em;display:block}
+.wordmark strong{font-size:22px;letter-spacing:.1em;line-height:1.35}
+#course{left:22px;top:72px;background:#0e2946be;padding:5px 11px;font-size:12px}
+#mini{top:auto;bottom:22px;right:22px;width:102px;height:102px;box-shadow:0 2px 18px #13274155}
+#stats{left:24px;bottom:89px;line-height:1.5;text-shadow:0 1px 4px #162939}
+#speed{bottom:18px;left:22px;font-style:italic}
+#speed b{line-height:1;font-size:58px;letter-spacing:-.05em}
+#speed span{font-size:12px;font-weight:700}
+#bar{display:none;right:20px;top:77px;max-height:calc(100% - 160px);overflow-y:auto;background:#0e233aec;border-radius:18px;gap:2px;padding:6px;z-index:4}
+#bar.open{display:flex}#bar button{background:transparent;height:33px;flex-shrink:0}
+#bar button:hover,#bar button.on{background:#ffffff26}
+#bar button[hidden]{display:none}
+#prompt{bottom:122px}#score{top:110px}
+#toast{font-size:16px;background:#0b233fcc;padding:9px 16px;border-radius:22px;max-width:86%;white-space:normal;text-align:center}
+#stage.look #hud{background:none}
+#charge{bottom:120px}
+#touch #thint{display:none}#touch button{bottom:90px}#touch #tb{bottom:163px}
+@media(max-width:670px),(max-height:510px){
+ #alpine .wordmark{top:12px;left:13px;gap:6px}#alpine svg{width:27px}
+ .wordmark small{font-size:9px}.wordmark strong{font-size:17px}
+ #alpine .switch{right:11px;top:11px;padding:3px}
+ #alpine button{font-size:13px;padding:0 12px;min-width:50px;height:33px}
+ #rideDock{bottom:max(18px,env(safe-area-inset-bottom))}#demoLabel{bottom:73px}
+ #speed{bottom:82px;left:13px}#speed b{font-size:38px}
+ #course{top:54px;left:11px;font-size:10px}
+ #mini{width:66px;height:66px;right:11px;bottom:74px}
+ #stats{display:none}#bar{top:57px;right:12px;max-height:calc(100% - 125px)}
+ #toast{font-size:12px;top:25%}
+}
+@media(pointer:coarse){#stage:not(.demo) #mini{display:none}}
+@media(max-height:510px){#speed{bottom:10px}#mini{bottom:12px}body{min-height:0}#bar.open{display:grid;grid-template-columns:auto auto}}
+#stage.demo #touch{display:none!important}
+#stage.demo #prompt{display:none!important}
+/* 共用介面保留原來的地圖與滑道選單。 */
+#pick{background:radial-gradient(ellipse at 4% 0%,#203b5a 0%,#10223a 52%,#0c1a2e)}
+#pick header{align-items:center;justify-content:space-between;padding:3px 0}
+#pick h1{display:flex;align-items:center;letter-spacing:.08em}
+#pick h1 svg{width:47px;margin-right:10px}
+#pick h1 small{font-size:11px;letter-spacing:.20em;color:#d3e1f2}
+#pick .rc{border-radius:18px;box-shadow:0 3px 13px #05102236}
+#pick .no,#pick .nt{border-radius:18px;padding:5px 10px}
+#pick .nt{background:#132942dd;color:#fff;border:1px solid #ffffff42}
+#pick .rc .bd{padding:17px}
+#pick .rc::after{background:linear-gradient(0deg,#061429ec,#0a213972 38%,transparent 72%)}
+#pick .rc .nm{font-size:clamp(20px,2.2vw,32px)}
+#act #demoGo{font:inherit;font-weight:700;cursor:pointer;color:#f4f8ff;border:1px solid #7790ad;border-radius:12px;background:#263f5d;padding:0 13px;white-space:nowrap}
+#act #demoGo:hover,#act #demoGo:focus-visible{background:#406083}
+#act .go{border-radius:12px;background:#ff7538;color:#111e31}
+#alpine #bgear{width:auto;border-left:1px solid #fff2;border-radius:0;padding:0 12px}
+#alpine #demoLabel{pointer-events:none}
+#stage #bar{display:none}
+#stage #bar.open{display:flex}
+#stage #touch #tb{right:24px}
+#stage #touch #tj{right:18px}
+#stage.held #touch{display:none!important}
+#stage.mc #rideDock{bottom:81px}
+#stage.mc #demoLabel{bottom:136px}
+#stage.mc #course{top:75px}
+#stage.mc #mini{top:83px;bottom:auto;width:84px;height:112px;right:20px}
+#stage.mc #bar{top:75px;right:20px}
+#stage.mc #stats{bottom:82px}
+#stage.mc #speed{bottom:17px}
+#stage.mc #charge{bottom:170px}
+#stage.mc #rc{bottom:12px}
+#stage.mc.look #rc{bottom:12px}
+#stage.mc #bar.open + *{pointer-events:none}
+#stage.mc #alpine .line{display:none}
+#stage #body{top:112px;bottom:auto;left:18px;max-width:26vw}
+#stage #bodyc{width:100%;height:auto}
+#stage #alpine button:focus-visible{outline-offset:1px}
+#stage #alpine button:active{transform:scale(.96)}
+@media(max-width:720px){
+  #pick .in{gap:10px}#pick h1 svg{width:32px;margin-right:6px}
+  #pick h1 small{font-size:9px}#pick #psub{font-size:11px}
+  #pick .rc .bd{padding:10px}#pick .rc .nm{font-size:18px}
+  #pick .rc .st{gap:5px;font-size:10px}#pick .rc .st b{font-size:12px}
+  #stage.mc.look #rc{bottom:calc(46% + 7px)}
+  #stage.mc #rc{bottom:max(8px,env(safe-area-inset-bottom))}
+  #stage.mc #rideDock{bottom:calc(64px + env(safe-area-inset-bottom))}
+  #stage.mc #demoLabel{bottom:calc(114px + env(safe-area-inset-bottom))}
+  #stage.mc #mini{right:12px;top:66px;width:61px;height:82px}
+  #stage.mc #course{top:58px}#stage.mc #bar{right:10px;top:57px}
+  #stage.mc #speed{bottom:calc(111px + env(safe-area-inset-bottom));left:12px;padding:3px 7px}
+  #stage.mc #speed b{font-size:24px}#stage.mc #speed span{font-size:9px}
+  #stage.mc #stats{display:none}
+  #stage.mc #tj{bottom:calc(116px + env(safe-area-inset-bottom))}#stage.mc #tb{bottom:calc(181px + env(safe-area-inset-bottom))}
+  #stage:not(.mc) #course{max-width:92vw}
+  #stage #cname{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  #act #demoGo{padding:0 10px;font-size:13px}
+}
+@media(max-width:500px){
+  #alpine #rideDock{padding:4px;gap:1px}
+  #alpine #rideDock button,#alpine #rideDock #bgear{min-width:0;padding:0 10px}
+  #pick #grid{grid-auto-rows:minmax(165px,1fr);gap:9px}
+  #pick .rc .pl{font-size:11px}#pick .rc .st div:nth-child(n+3){display:none}
+  #pick .rc .st{display:grid;gap:2px}
+  #pick .rc .nm{font-size:16px}#pick .nt{font-size:10px;right:7px;top:9px;padding:4px 7px}
+  #pick .no{font-size:11px;left:7px}
+  #stage #alpine .switch{right:9px}
+  #stage #alpine .switch button{min-width:38px;padding:0 10px}
+  #stage #body{top:102px;left:10px}
+  #stage #prompt{bottom:135px}
+}
+@media(max-height:540px){
+  body{min-height:0}
+  #stage #bar.open{display:grid;grid-template-columns:auto auto;max-height:calc(100% - 88px);overflow:auto}
+  #stage.mc #bar.open{grid-template-columns:auto auto}
+  #stage #stats,#stage.mc #stats{display:none}
+  #stage.mc #demoLabel{display:none}
+  #stage.mc #speed{bottom:18px;left:8px}
+  #stage.mc #mini{width:58px;height:77px;top:58px}
+  #stage.mc #rideDock{bottom:65px}
+}
+@media(pointer:coarse){#stage:not(.look):not(.demo):not(.held) #touch{display:block}}
+@media(max-width:345px){#alpine #rideDock button,#alpine #rideDock #bgear{padding:0 7px}#stage #alpine .wordmark strong{font-size:15px}#pick .no{display:none}}
+
+#pick .rc img{filter:none;object-position:50% 58%}
+#pick .rc .bd{text-shadow:0 2px 5px #081624c9}
+#stage #course{max-width:calc(100% - 105px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stage.mc #toast{max-width:50%;font-size:13px}
+@media(max-width:670px){
+  #stage.mc #toast{font-size:11px;top:18%;padding:5px 8px;left:42%;max-width:61%}
+  #stage #act #go{min-width:0;white-space:normal}
+  #pick .rc .bd{background:linear-gradient(0deg,#061833b5,transparent)}
+}
