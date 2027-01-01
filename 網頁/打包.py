@@ -360,11 +360,11 @@ def view(*names):
 
 if "/*__SHARED_RIDE__*/" in tpl:
     assert tpl.count("/*__SHARED_RIDE__*/") == (2 if has else 1)
-    tpl = tpl.replace("/*__SHARED_RIDE__*/", view("rider.js", "controls.js"))
+    tpl = tpl.replace("/*__SHARED_RIDE__*/", view("motion.js", "rider.js", "controls.js"))
     tpl = tpl.replace("/*__MOUNTAIN__*/", view("lod.js", "forest.js", "snow.js", "village.js", "tour.js", "mountain.js"))
     tpl = tpl.replace("/*__STUDIO__*/", view("studio.js") if has else "")
     tpl = tpl.replace("/*__CLUB_CSS__*/", view("club.css")).replace("<!--__CLUB_UI__-->", view("controls.html"))
-    engine = view("three-r170.js")
+    engine = view("three-r170.js", "booca-data.js")
     assert "</script" not in engine.lower()
     tpl = tpl.replace("/*__THREE__*/", engine)
 

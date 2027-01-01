@@ -43,6 +43,6 @@ function makeStudio(){
     }
     person.root.visible=hd;
     bodyG.visible=!hd;boardG.visible=!hd&&!SKI;skiG.visible=!hd&&SKI;
-    person.update(dt,lean,cr,armV,0,Math.max(faceV,!SKI?clamp(skid/1.2,0,1):0),skid,plow,push*Math.sin(animT*7),.012+Math.abs(Math.sin(lean))*.1);
+    person.update(panel.held?0:dt,lean,cr,armV,0,Math.max(faceV,!SKI?clamp(skid/1.2,0,1):0),skid,plow,push*Math.sin(animT*7),.012+Math.abs(Math.sin(lean))*.1,push);
   };
 }

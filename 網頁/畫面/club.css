@@ -140,3 +140,32 @@
   #stage #act #go{min-width:0;white-space:normal}
   #pick .rc .bd{background:linear-gradient(0deg,#061833b5,transparent)}
 }
+
+#alpine #rig[aria-pressed=true]{color:#082839;background:#53efda}
+#alpine #formView{position:absolute;top:79px;right:22px;background:#0c243bef;box-shadow:0 4px 18px #0c233826;border:1px solid #b4e8ff52;border-radius:16px;padding:11px 10px 9px;width:182px;color:#f4faff;font-size:12px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}
+#formView .readout,#formView .flexion{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
+#formView .readout span,#formView small{font-size:11px;color:#c4d6e4}
+#formView .readout strong{font-size:14px;font-weight:700}
+#formView .flexion{font-weight:700;font-size:13px}
+#formView small{display:block;margin-top:4px;text-align:center}
+#kneeA{color:#53efda}#kneeB{color:#ffbe61}
+#jointView{display:block;width:100%;height:auto}
+#stage.mc.showRig #mini{display:none}
+#help .dataCredit{font-size:11px;line-height:1.5;color:#d1e1ed}
+#help .dataCredit a{color:#6affea}
+#help .card{max-height:90vh;overflow:auto}
+@media(max-width:720px),(max-height:590px){
+  #alpine #formView{right:11px;top:60px;width:137px;padding:7px 8px;border-radius:11px}
+  #formView .readout span,#formView small{font-size:10px}
+  #formView .flexion,#formView .readout strong{font-size:11px}
+}
+@media(max-width:520px),(max-height:505px){
+  #jointView,#formView .readout span,#formView small{display:none}
+  #alpine #formView{top:59px;width:96px}
+  #formView .readout,#formView .flexion{display:block;text-align:center}
+  #formView .flexion span{display:block}
+  #stage.showRig #course{max-width:calc(100% - 130px)}
+  #stage #alpine .switch button{padding:0 8px;min-width:0;font-size:12px}
+  #stage .wordmark strong{max-width:calc(100vw - 211px);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+  #stage .wordmark small{font-size:8px}
+}

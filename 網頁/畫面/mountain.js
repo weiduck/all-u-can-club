@@ -16,7 +16,7 @@ function mountainGraphics(){
     bodyG.visible=!enhanced;boardG.visible=!enhanced&&!SKI;skiG.visible=!enhanced&&SKI;
     person.root.visible=enhanced;
     const shift=R.onSnow?.02+Math.abs(Math.sin(leanVis))*.1:0;
-    person.update(dt,leanVis,crouchVis,armVis,grabVis,faceVis,skidVis,plowVis,pushVis*Math.sin(animT*7),shift);
+    person.update(panel.held?0:dt,leanVis,crouchVis,armVis,grabVis,faceVis,skidVis,plowVis,pushVis*Math.sin(animT*7),shift,pushVis);
     blob.visible=!lift&&!enhanced;
     snow(active,paused?0:dt);forest(active);refreshTiles();
     village(enhanced);

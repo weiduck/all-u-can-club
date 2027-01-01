@@ -152,91 +152,241 @@ function alpineRider(){
     add(p,pipe,aqua,0,-.992,0,.044,.009,.044);
   }
   const poleAxis=V3(0,-1,0),toward=V3();
-  function updateSkis(tilt,c,arm,grab,face,plow,push){
-    const edge=clamp(tilt/.85,-1,1),power=Math.abs(edge);
-    const tuck=sstep(.47,.79,c)*(1-arm),sway=Math.sin(tilt)*.43;
-    const rise=.925-.265*c-.132*power;
-    const hz=.07+.115*c,hipX=sway*(1-.45*plow);
-    torso.position.set(hipX,rise,hz);
-    torso.rotation.set(-.21-.50*c,Math.PI/2+.18*edge,-.165*edge,'ZXY');
-    helmet.position.set(.04,.657,0).applyQuaternion(torso.quaternion).add(torso.position);
-    helmet.rotation.set(-.035-.09*c,-.23*edge-.92*face,-.10*edge,'YXZ');
-    for(const a of legs){
-      const s=a.s,b=a.blade;
-      b.position.set(s*(.135+.113*plow),0,-s*edge*.083);
-      b.rotation.set(0,s*.216*plow,-tilt*.92+s*.09*plow,'YXZ');
-      a.ankle.set(0,.209,.013).applyQuaternion(b.quaternion).add(b.position);
-      a.hip.set(hipX+.107*s,rise+.03*s*edge,hz-.034*s*edge);
-      tmp.subVectors(a.hip,a.ankle);const len=tmp.length();tmp.normalize();
-      a.k.set(.32*edge-s*plow*.27,.09,-1);a.k.addScaledVector(tmp,-tmp.dot(a.k)).normalize();
-      a.k.multiplyScalar(Math.sqrt(Math.max(.001,.403**2-len*len*.25))).add(a.ankle).addScaledVector(tmp,len*.5);
-      a.knee.position.copy(a.k);bone(a.ankle,a.k,a.l);bone(a.k,a.hip,a.u);
+  const motion=snowMotion(),P0=motion.pose,L=motion.lengths;
+  // 以同一比例縮放 Booca 各節骨長，留出雪鞋和安全帽的高度。
+  const ratio=.966,thigh=L.thigh*ratio,shin=L.shin*ratio,upper=L.upper*ratio,fore=L.fore*ratio;
+  const pelvis=V3(),waist=V3(),wide=V3(),up=V3(),front=V3(),axis=V3(),bend=V3(),goal=V3();
+  const spine=[pelvis,V3(),V3(),V3(),V3(),V3()],orientation=new THREE.Matrix4();
+  const fold=new THREE.Quaternion(),hipHand=new THREE.Quaternion(),hipRot=new THREE.Quaternion(),toLocal=new THREE.Quaternion(),joint=V3(),off=V3(),dir=V3();
+  const seat=oval(fig,pants,0,0,0,.144,.113,.177);
+  const neck=group(fig);oval(neck,black,0,.5,0,.085,.82,.084);
+  // 外套下襬貼骨盆，上半身和背包跟胸椎走。只更新腰部網格。
+  const seams=torso.children.slice(0,2).map(o=>{
+    const attr=o.geometry.attributes.position;
+    return {attr,rest:attr.array.slice()};
+  });
+  const notes={action:'',source:'',knees:[0,0],reach:0,lock:0};
+  const rail=V3(),target=V3(),wristOffset=V3(),down=V3(0,-1,0);
+  const legsRig=legs.map((l,i)=>{
+    l.boot=snowboardBoots[i];l.offset=V3();
+    l.boot.name='單板雪鞋'+i;l.blade.name='雙板雪鞋'+i;
+    const a=arms[i];a.mitt.name='手套'+i;a.base=V3();a.last=V3();
+    return [l.hip,l.k,l.ankle,a.base,a.e,a.w];
+  });
+  const joints=spine.concat(...legsRig);
+  const pairs=[[0,1],[1,2],[2,3],[3,4],[4,5],[0,6],[6,7],[7,8],[3,9],[9,10],[10,11],[0,12],[12,13],[13,14],[3,15],[15,16],[16,17],[6,12],[9,15]];
+  const overlay=group(fig);overlay.visible=false;
+  const lines=new THREE.BufferGeometry(),dots=new THREE.BufferGeometry();
+  const pa=new THREE.Float32BufferAttribute(new Float32Array(pairs.length*6),3);
+  const pb=new THREE.Float32BufferAttribute(new Float32Array(joints.length*3),3);
+  lines.setAttribute('position',pa);dots.setAttribute('position',pb);
+  const colors=[0xfffcde,0x4cffe7,0xffbb50].map(c=>new THREE.Color(c));
+  function color(i){return colors[i<6?0:i<12?1:2].toArray();}
+  lines.setAttribute('color',new THREE.Float32BufferAttribute(pairs.flatMap(([i,j])=>[...color(i),...color(j)]),3));
+  dots.setAttribute('color',new THREE.Float32BufferAttribute(joints.flatMap((_,i)=>color(i)),3));
+  const floating={depthTest:false,depthWrite:false,transparent:true};
+  const wire=new THREE.LineSegments(lines,new THREE.LineBasicMaterial({...floating,vertexColors:true}));
+  const pins=new THREE.Points(dots,new THREE.PointsMaterial({...floating,size:4,sizeAttenuation:false,vertexColors:true}));
+  for(const o of [wire,pins]){o.frustumCulled=false;o.renderOrder=900+(o===pins);overlay.add(o);}
+  function skeleton(on){
+    overlay.visible=on;
+    if(!on)return;
+    for(let i=0;i<joints.length;i++)joints[i].toArray(pb.array,i*3);
+    for(let i=0;i<pairs.length;i++){
+      joints[pairs[i][0]].toArray(pa.array,i*6);
+      joints[pairs[i][1]].toArray(pa.array,i*6+3);
     }
-    for(const a of arms){
-      const s=a.s,open=(.10+.16*power+.1*arm)*(1-tuck);
-      shoulder.set(0,.41,.193*s).applyQuaternion(torso.quaternion).add(torso.position);
-      a.e.set(s*(.05+open),-.288+.10*arm,.025+.10*tuck+.095*push).normalize().multiplyScalar(.311).add(shoulder);
-      a.w.set(s*(.032-.15*tuck),-.115+.21*tuck+.12*arm,-.25-.1*push).normalize().multiplyScalar(.29).add(a.e);
-      if(grab&&s>0)a.w.lerp(tmp.set(.177,.105,.01),grab);
-      a.elbow.position.copy(a.e);bone(a.e,shoulder,a.sleeve);bone(a.w,a.e,a.fore);
-      a.mitt.position.copy(a.w);a.mitt.quaternion.copy(a.fore.quaternion);
-      const drop=clamp(.78-.56*tuck-.29*arm+.16*push-.095*s*edge,.13,Math.max(.14,(a.w.y-.024)/1.07));
-      toward.set(s*(.14+.12*power),0,1).normalize().multiplyScalar(Math.sqrt(Math.max(0,1-drop*drop)));
-      toward.y=-drop;a.pole.position.copy(a.w);a.pole.quaternion.setFromUnitVectors(poleAxis,toward);
+    pa.needsUpdate=pb.needsUpdate=true;
+  }
+  // 兩連桿的交圓。端點可及性已在骨盆、手部處處理，肘膝只在圓上選方向。
+  function solve(a,b,r,s,pole,out){
+    axis.subVectors(b,a);const d=axis.length();axis.multiplyScalar(1/d);
+    const h=(r*r-s*s+d*d)/(2*d);
+    pole.addScaledVector(axis,-axis.dot(pole));
+    if(pole.lengthSq()<1e-7){
+      pole.set(1,0,0);if(Math.abs(axis.x)>.9)pole.set(0,0,1);
+      pole.addScaledVector(axis,-axis.dot(pole));
+    }
+    out.copy(a).addScaledVector(axis,h).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,r*r-h*h)));
+  }
+  function fitJacket(){
+    toLocal.copy(torso.quaternion).invert();
+    off.subVectors(pelvis,torso.position).applyQuaternion(toLocal);
+    toLocal.multiply(hipRot);
+    for(const seam of seams){
+      const {attr,rest}=seam;
+      for(let k=0;k<rest.length&&rest[k+1]<.29;k+=3){
+        const t=1-sstep(.025,.27,rest[k+1]);
+        joint.fromArray(rest,k).applyQuaternion(toLocal).add(off);
+        for(let j=0;j<3;j++)attr.array[k+j]=lerp(rest[k+j],joint.getComponent(j),t);
+      }
+      attr.needsUpdate=true;
     }
   }
-
-  let bank=0;
-  let lastGear=null;
-  function update(dt,leanVis,crouchVis,armVis,grabVis,faceVis,skidVis,plow,push,shift){
-    if(lastGear!==SKI){bank=0;lastGear=SKI;}
-    const active=R.mode!=='crash'&&!R.air;
-    const tilt=active?leanVis:0;
-    // 單板支點在板刃。雙板讓兩腳獨立立刃，髖部移向彎內。
-    root.rotation.z=SKI?tilt:0;
-    const dh=active ? .006+Math.abs(Math.sin(tilt))*(SKI?.054:.152)-shift : 0;
-    root.position.set(-Math.sin(tilt)*dh,Math.cos(tilt)*dh,0);
+  let previous=null;
+  function resetRig(){previous=null;motion.reset();}
+  // 褲管、護膝、雪鞋需要空間。限制收腿後的髖踝最小距離。
+  const minLeg=Math.sqrt(thigh**2+shin**2+2*thigh*shin*Math.cos(144*Math.PI/180));
+  function limitHeight(){
+    for(const l of legs){
+      tmp.subVectors(l.ankle,l.offset);
+      const d2=(pelvis.x-tmp.x)**2+(pelvis.z-tmp.z)**2;
+      pelvis.y=clamp(pelvis.y,tmp.y+Math.sqrt(Math.max(.0004,minLeg**2-d2)),
+                     tmp.y+Math.sqrt(Math.max(.002,(thigh+shin-.005)**2-d2)));
+    }
+  }
+  function update(dt,leanVis,crouchVis,armVis,grabVis,faceVis,skidVis,plow,push,shift,poling=0){
+    if(dt===0&&previous===SKI)return;
+    const active=R.mode!=='crash'&&!R.air,tilt=active?leanVis:0;
+    const side=SKI?1:(goofy?-1:1)*(R.sw?-1:1);
+    const info=motion.step(dt,SKI,R,tilt*side,crouchVis,armVis,grabVis,faceVis,skidVis,plow,push,poling);
+    const {edge,grip,balance}=info;
+    notes.action=info.action;notes.source=info.source;
+    notes.reach=notes.lock=0;notes.contact=null;
+    // 立刃支點在雪面。抓板時板與人一起側轉，旋轉中心靠近髖部。
+    root.rotation.z=SKI?tilt:-side*.88*grip;
+    const dh=active?.006+Math.abs(Math.sin(tilt))*(SKI?.054:.152)-shift:0;
+    const rollPivot=SKI?0:.46*grip;
+    root.position.set(-Math.sin(tilt)*dh+rollPivot*Math.sin(root.rotation.z),Math.cos(tilt)*dh+rollPivot*(1-Math.cos(root.rotation.z)),0);
     deck.visible=!SKI;skis.visible=SKI;
-    for(const boot of snowboardBoots)boot.visible=!SKI;
-    for(const a of arms)a.pole.visible=SKI;
+    fig.rotation.y=SKI?0:bodyG.rotation.y;fig.scale.x=SKI?1:bodyG.scale.x;
+    waist.set(0,0,0);
+    for(let i=0;i<2;i++){
+      const l=legs[i],s=l.s,b=l.blade;
+      l.boot.visible=!SKI;arms[i].pole.visible=SKI;
+      if(SKI){
+        b.position.set(s*(.135+.113*plow),0,-s*edge*.083);
+        b.rotation.set(0,s*.216*plow,-tilt*.92+s*.09*plow,'YXZ');
+        l.ankle.set(0,.209,.013).applyQuaternion(b.quaternion).add(b.position);
+      }else l.ankle.set(-.037,.163,0).applyQuaternion(l.boot.quaternion).add(l.boot.position);
+      waist.addScaledVector(l.ankle,.5);
+    }
+    pelvis.copy(P0[0]).multiplyScalar(ratio).add(waist);
+    pelvis.y-=info.flex;
     if(SKI){
-      fig.rotation.y=0;fig.scale.x=1;
-      updateSkis(tilt,crouchVis,armVis,grabVis,faceVis,plow,push);
-      return;
+      pelvis.x=lerp(pelvis.x,Math.sin(tilt)*.50,.24);
+      pelvis.z+=info.flex*.48;
+    }else{
+      pelvis.x-=.048+.04*crouchVis;
+      pelvis.z-=.024;
     }
-    for(const l of legs)l.ankle.set(-.036,.188,l.s*.275);
-    fig.rotation.y=bodyG.rotation.y;fig.scale.x=bodyG.scale.x;
-    const side=(goofy?-1:1)*(R.sw?-1:1);
-    if(R.mode==='crash')bank=0;
-    bank+=(side*leanVis-bank)*(1-Math.exp(-6*dt));
-    const edge=clamp(bank/.82,-1,1),power=Math.abs(edge);
-    const c=clamp(crouchVis*.85+power*.10+grabVis*.12,0,1),g=grabVis;
-    const height=.922-.302*c-.048*power;
-    const turn=.66+.19*edge+.25*skidVis;
-    const x=-.042-.119*c-.044*edge,z=-.041-.047*c+.023*edge;
-    torso.position.set(x,height,z);
-    torso.rotation.set(-.105-.235*c,turn,.50*bank-.148-.38*c,'ZXY');
-    for(const a of legs){
-      const s=a.s;
-      a.hip.set(x+.018*s,height+.024*s*edge,z+.102*s);
-      // 固定大腿和小腿長度，膝頭沿雪鞋方向屈伸。
-      tmp.subVectors(a.hip,a.ankle);const len=tmp.length();tmp.normalize();
-      a.k.set(1,.06,s*.49-.16*edge);a.k.addScaledVector(tmp,-tmp.dot(a.k)).normalize();
-      a.k.multiplyScalar(Math.sqrt(Math.max(.001,.396**2-(len*.5)**2))).add(a.ankle).addScaledVector(tmp,len*.5);
-      a.knee.position.copy(a.k);bone(a.ankle,a.k,a.l);bone(a.k,a.hip,a.u);
+    wide.subVectors(P0[15],P0[9]).normalize();
+    if(SKI)wide.lerp(tmp.set(1,0,-.16*edge),.34);
+    else wide.lerp(tmp.set(.15,0,1),.37);
+    wide.normalize();
+    front.crossVectors(Y,wide).normalize();up.crossVectors(wide,front);
+    hipRot.setFromRotationMatrix(orientation.makeBasis(front,up,wide));
+    // 任一腿過伸時降低整個骨盆。不得拉長小腿、把鞋從固定器抽走。
+    for(const l of legs)l.offset.copy(wide).multiplyScalar(l.s*L.width*ratio*.5);
+    limitHeight();
+    // 脊柱逐節還原，胸口朝向由肩線和上背共同決定，骨盆另有自己的朝向。
+    for(let i=1;i<=5;i++){
+      dir.subVectors(P0[i],P0[i-1]).normalize();
+      if(i===5)dir.lerp(Y,.32);
+      else if(SKI)dir.lerp(tmp.set(.22*edge,.8,-.5),.12);
+      else dir.lerp(tmp.set(.34,.89,-.22),.13);
+      spine[i].copy(spine[i-1]).addScaledVector(dir.normalize(),ratio*(i===5?L.neck:L.back[i-1]));
     }
-    helmet.position.set(.045,.665,-.038).applyQuaternion(torso.quaternion).add(torso.position);
-    helmet.rotation.set(-.03-.13*c,-.36-.17*edge-.7*faceVis,.46*bank-.06,'YXZ');
-    for(const a of arms){
-      const s=a.s;
-      shoulder.set(0,.413,s*.196).applyQuaternion(torso.quaternion).add(torso.position);
-      const open=.39+.82*armVis+.43*power+.32*s*edge-.11*s;
-      a.e.set(.04+.17*c-.20*s,-Math.cos(open),s*Math.sin(open)).normalize().multiplyScalar(.315).applyAxisAngle(Y,turn).add(shoulder);
-      a.w.set(.49-.19*s,-.82+.50*power+armVis+.28*s*edge,s*(.57+.42*armVis)).normalize().multiplyScalar(.286).applyAxisAngle(Y,turn).add(a.e);
-      if(s<0&&g>0){a.w.lerp(tmp.set(.15,.13,-.04),g);a.e.lerp(tmp.set(.23,.42,-.25),g);}
-      a.elbow.position.copy(a.e);bone(a.e,shoulder,a.sleeve);bone(a.w,a.e,a.fore);
+    up.subVectors(spine[4],spine[2]).normalize();
+    wide.subVectors(P0[12],P0[6]).normalize();
+    front.crossVectors(up,wide).normalize();wide.crossVectors(front,up).normalize();
+    // 從抓板手到板刃預留半個手套，超出臂展的距離由收髖、收腿補償。
+    // 此時雪鞋與板的位置已固定，先解胸肩和骨盆，再算肘膝。
+    const grabbing=SKI?1:-1;
+    if(SKI)rail.set(.046,.009,-.197).applyQuaternion(legs[1].blade.quaternion).add(legs[1].blade.position);
+    else rail.set(-.133,.018,-.112);
+    const reachGrip=sstep(.5,.92,grip);
+    fold.identity();
+    if(reachGrip>0){
+      shoulder.subVectors(P0[SKI?12:6],P0[4]).multiplyScalar(ratio).add(spine[4]);
+      target.copy(spine[4]).addScaledVector(wide,.199*grabbing).addScaledVector(up,-.087).lerp(shoulder,.52);
+      tmp.subVectors(rail,target);
+      const gap=tmp.length()-(upper+fore+.039);
+      if(gap>0){
+        off.copy(pelvis);
+        pelvis.addScaledVector(tmp.normalize(),gap*reachGrip);
+        limitHeight();
+        off.subVectors(pelvis,off);
+        for(let i=1;i<spine.length;i++)spine[i].add(off);
+        target.add(off);
+      }
+      // 收髖到極限後從髖折疊上身，讓肩膀落入手臂能摸到板刃的範圍。
+      axis.subVectors(target,pelvis);
+      bend.subVectors(rail,pelvis);
+      const r=axis.length(),d=bend.length();
+      const angle=Math.acos(clamp((r*r+d*d-(upper+fore+.046)**2)/(2*r*d),-1,1));
+      const delta=clamp(axis.angleTo(bend)-angle,0,.97)*reachGrip;
+      if(delta>0){
+        fold.setFromAxisAngle(axis.cross(bend).normalize(),delta);
+        for(let i=1;i<spine.length;i++)spine[i].sub(pelvis).applyQuaternion(fold).add(pelvis);
+        for(const v of [up,wide,front,dir])v.applyQuaternion(fold);
+      }
+    }
+    seat.position.copy(pelvis);seat.quaternion.copy(hipRot);
+    for(let i=0;i<2;i++){
+      const l=legs[i],s=l.s,idx=9+6*i;
+      l.hip.addVectors(pelvis,l.offset);
+      bend.subVectors(P0[idx+1],P0[idx+2]).normalize();
+      if(SKI)tmp.set(.32*edge-s*plow*.27,.08,-1);
+      else tmp.set(1,.07,.42*s-.13*edge);
+      bend.lerp(tmp.normalize(),.58);
+      solve(l.hip,l.ankle,thigh,shin,bend,l.k);
+      l.knee.position.copy(l.k);bone(l.ankle,l.k,l.l);bone(l.k,l.hip,l.u);
+      const d=l.hip.distanceTo(l.ankle);
+      notes.knees[i]=Math.round(Math.acos(clamp((d*d-thigh*thigh-shin*shin)/(2*thigh*shin),-1,1))*180/Math.PI);
+      notes.reach=Math.max(notes.reach,Math.abs(l.k.distanceTo(l.ankle)-shin),Math.abs(l.k.distanceTo(l.hip)-thigh));
+      if(SKI)tmp.set(0,.209,.013).applyQuaternion(l.blade.quaternion).add(l.blade.position);
+      else tmp.set(-.037,.163,0).applyQuaternion(l.boot.quaternion).add(l.boot.position);
+      notes.lock=Math.max(notes.lock,tmp.distanceTo(l.ankle));
+    }
+    torso.quaternion.setFromRotationMatrix(orientation.makeBasis(front,up,wide));
+    torso.position.copy(spine[4]).addScaledVector(up,-.522);
+    fitJacket();
+    helmet.position.copy(spine[5]).addScaledVector(dir,.033);
+    helmet.rotation.set(-.04-.12*crouchVis,SKI?-.23*edge-.92*faceVis:-.37-.17*edge-.82*faceVis+(R.sw?2.55:0),
+                        clamp(-.44*up.x,-.38,.38)+(SKI?0:.36*leanVis*side),'YXZ');
+    bone(spine[4],helmet.position,neck);
+    for(let i=0;i<2;i++){
+      const a=arms[i],s=a.s,j=6+i*6;
+      // 肩胛可前移。以肩為原點重建腕部，再用手肘參考方向解出骨長固定的雙臂。
+      shoulder.copy(P0[j]).sub(P0[4]).applyQuaternion(fold).multiplyScalar(ratio).add(spine[4]);
+      a.base.copy(spine[4]).addScaledVector(wide,s*.199).addScaledVector(up,-.087).lerp(shoulder,.52);
+      bend.subVectors(P0[j+1],P0[j]).normalize();
+      goal.subVectors(P0[j+2],P0[j]).multiplyScalar(ratio);
+      goal.addScaledVector(wide,s*.15*balance);goal.y+=.205*balance;
+      goal.add(a.base);
+      if(grip>0&&s===grabbing){
+        wristOffset.subVectors(a.base,rail).setLength(.064);
+        goal.lerp(target.copy(rail).add(wristOffset),sstep(0,.92,grip));
+      }
+      if(previous===SKI)goal.copy(tmp.subVectors(goal,a.last).clampLength(0,7*dt)).add(a.last);
+      dir.subVectors(goal,a.base);
+      const d=clamp(dir.length(),Math.abs(upper-fore)+.055,upper+fore-.007);
+      if(dir.lengthSq()<1e-8)dir.set(0,-1,0);
+      a.w.copy(a.base).addScaledVector(dir.normalize(),d);
+      a.last.copy(a.w);
+      bend.addScaledVector(wide,.11*s).addScaledVector(front,-.13);bend.y-=.09;
+      solve(a.base,a.w,upper,fore,bend,a.e);
+      a.elbow.position.copy(a.e);bone(a.e,a.base,a.sleeve);bone(a.w,a.e,a.fore);
       a.mitt.position.copy(a.w);a.mitt.quaternion.copy(a.fore.quaternion);
+      if(s===grabbing&&reachGrip>0){
+        wristOffset.subVectors(rail,a.w).normalize();
+        // 延續前臂的旋轉，手套向板刃最多再轉 32°，不套用原檔手腕扭轉。
+        tmp.copy(down).applyQuaternion(a.fore.quaternion);
+        hipHand.setFromUnitVectors(tmp,wristOffset).multiply(a.fore.quaternion);
+        a.mitt.quaternion.rotateTowards(hipHand,reachGrip*32*Math.PI/180);
+        notes.contact=tmp.copy(down).multiplyScalar(.064).applyQuaternion(a.mitt.quaternion).add(a.w).distanceTo(rail);
+      }
+      notes.reach=Math.max(notes.reach,Math.abs(a.e.distanceTo(a.base)-upper),Math.abs(a.w.distanceTo(a.e)-fore));
+      if(SKI){
+        const tuck=clamp((.43-up.y)*2,0,1);
+        const drop=clamp(.7-.47*tuck-.22*balance+.26*push-.08*s*edge,.01,clamp((a.w.y-.024)/1.08,.012,.99));
+        toward.set(s*(.14+.12*Math.abs(edge)),0,1).normalize().multiplyScalar(Math.sqrt(1-drop*drop));
+        toward.y=-drop;a.pole.position.copy(a.w);a.pole.quaternion.setFromUnitVectors(poleAxis,toward);
+      }
     }
+    previous=SKI;
+    if(overlay.visible)skeleton(true);
   }
-  return {root,update,helmet,skis,deck};
+  return {root,update,helmet,skis,deck,notes,joints,pairs,skeleton,reset:resetRig};
 }
