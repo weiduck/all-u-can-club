@@ -2,14 +2,14 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 global.window=global;
 for(const f of ['three-r170','booca-data','motion','rider'])vm.runInThisContext(fs.readFileSync(__dirname+'/畫面/'+f+'.js','utf8'),{filename:f});
-Object.assign(global,{rider:new THREE.Group(),bodyG:new THREE.Group(),V3:(...v)=>new THREE.Vector3(...v),SKI:false,goofy:false,R:{mode:'ride',air:false,sw:false,charge:0},clamp:THREE.MathUtils.clamp,lerp:THREE.MathUtils.lerp,sstep:(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b)});
+Object.assign(global,{rider:new THREE.Group(),V3:(...v)=>new THREE.Vector3(...v),SKI:false,goofy:false,R:{mode:'ride',air:false,sw:false,charge:0},clamp:THREE.MathUtils.clamp,lerp:THREE.MathUtils.lerp,sstep:(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b)});
 const p=alpineRider(),seen=new Set(),j=p.joints;
 const dist=(i,k)=>j[i].distanceTo(j[k]);
 let count=0,error=0,min=9,worst=0;
 const traces={};let gap=0;
 for(const ski of [false,true])for(const gf of [false,true])for(const sw of [false,true]){
   if(ski&&(gf||sw))continue;
-  SKI=ski;goofy=gf;R.sw=sw;bodyG.scale.x=gf?-1:1;bodyG.rotation.y=sw?Math.PI:0;
+  SKI=ski;goofy=gf;R.sw=sw;
   p.reset();let last;
   for(let k=0;k<15;k++)for(let i=0;i<60;i++){
     const t=i/59;
@@ -17,6 +17,12 @@ for(const ski of [false,true])for(const gf of [false,true])for(const sw of [fals
     const tilt=k===1?.85*Math.sin(Math.PI*t):k===2?-.85*Math.sin(Math.PI*t):k===3?.82*Math.sin(3*Math.PI*t):0;
     const args=[tilt,k===4?.82:.18+.35*Math.abs(tilt)+.5*R.charge,R.air?.8:.08,k===9?Math.sin(t*Math.PI):0,0,k===5?1:0,k===6?1:0,k===12?Math.sin(t*7):0,0,k===12?1:0];
     p.update(1/60,...args);
+    assert.equal(p.deck.visible,!ski);
+    assert.equal(p.skis.visible,ski);
+    assert.equal(p.poles,ski);
+    const fig=p.root.getObjectByName('手套0').parent;
+    assert.equal(fig.scale.x,gf?-1:1);
+    assert.equal(fig.rotation.y,sw?Math.PI:0);
     const {source,action,reach,lock,knees}=p.notes;
     p.root.updateMatrixWorld(true);
     for(let side=0;side<2;side++){
@@ -46,7 +52,7 @@ console.log({count,error,min,worst,gap,seen:[...seen]});console.log(traces);
 assert.deepEqual([...seen].sort(),Object.keys(ClubMotion.tracks).sort());assert(min>0);assert(gap<.01);
 
 // 在不同畫格率跟轉體進度抓板。檢查實際手套上抓點到板刃的距離。
-R.mode='ride';goofy=R.sw=false;bodyG.rotation.y=0;bodyG.scale.x=1;
+R.mode='ride';goofy=R.sw=false;
 for(let ski of [false,true]){
  SKI=ski;let mx=0,ang=0,at='',count=0,gaps=0;
  for(let hz of [30,60,90])for(let late of [0,.25,.5])for(let k of [0,1,2]){

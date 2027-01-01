@@ -1,6 +1,6 @@
-// 室內外共用控制列。切換外觀不動相機、時間或板子。
+// 室內外共用控制列。骨架顯示不影響滑行。
 function makeControls({machine=false,tour=null}={}){
-  let hd=clubHD,held=false,last='';
+  let held=false,last='';
   let showBones=false;
   const monitor=poseMonitor();
   const mark=$('alpine').querySelector('strong'),track=$('progress');
@@ -11,7 +11,7 @@ function makeControls({machine=false,tour=null}={}){
   lesson.id='demoGo';lesson.textContent='看示範';lesson.className='alt';
   $('act').insertBefore(lesson,$('go').nextSibling);
   const tip=document.createElement('li');
-  tip.innerHTML='<span class="k">K</span> 暫停　<span class="k">V</span> 原版／新版　<span class="k">J</span> 重來';
+  tip.innerHTML='<span class="k">K</span> 暫停　<span class="k">J</span> 重來';
   $('help').querySelector('ul').append(tip);
   const credit=document.createElement('p');
   credit.className='dataCredit';
@@ -19,24 +19,22 @@ function makeControls({machine=false,tour=null}={}){
   tip.parentNode.after(credit);
   const active=()=>auto.on||!!tour?.active;
   function sync(){
-    monitor(hd&&showBones);
-    const demo=active(),tag=[hd,held,showBones,SKI,demo,look,!!tour?.active].join();
+    monitor(showBones);
+    const demo=active(),tag=[held,showBones,SKI,demo,look,!!tour?.active].join();
     if(tour?.active)track.style.width=(tour.progress*100)+'%';
     if(tag===last)return;
     last=tag;
-    $('rig').setAttribute('aria-pressed',hd&&showBones);
-    $('alps').setAttribute('aria-pressed',hd);$('legacy').setAttribute('aria-pressed',!hd);
+    $('rig').setAttribute('aria-pressed',showBones);
     $('manual').textContent=demo?'自己滑':'看示範';
     $('hold').textContent=held?'繼續':'暫停';
     $('again').textContent=demo?'重播':'重來';
-    $('trailMode').textContent=held?'暫停比較':(SKI?'雙板':'單板')+(demo?(tour?.active||machine?'連續彎':'自動示範'):'自由滑行');
+    $('trailMode').textContent=held?'已暫停':(SKI?'雙板':'單板')+(demo?(tour?.active||machine?'連續彎':'自動示範'):'自由滑行');
     track.parentElement.hidden=!tour?.active;
     stage.classList.toggle('demo',demo);
     stage.classList.toggle('held',held);
   }
   function menu(v){$('bar').classList.toggle('open',v);$('tools').setAttribute('aria-expanded',v);}
-  function quality(v){hd=clubHD=v;sync();}
-  function toggleRig(){showBones=!(showBones&&hd);quality(true);}
+  function toggleRig(){showBones=!showBones;sync();}
   function freeze(v){
     held=v;syncPause();sync();
     if(v){for(const k in keys)keys[k]=false;touch.id=-1;touch.steer=0;touch.tuck=touch.brake=tBrake=tJump=false;}
@@ -72,7 +70,6 @@ function makeControls({machine=false,tour=null}={}){
   }
   function hotkey(code){
     if(code==='KeyG'){toggleRig();return true;}
-    if(code==='KeyV'){quality(!hd);return true;}
     if(code==='KeyK'){freeze(!held);return true;}
     if(code==='KeyJ'){restart();return true;}
     if(code==='Escape'){if(held)freeze(false);menu(false);return true;}
@@ -80,14 +77,14 @@ function makeControls({machine=false,tour=null}={}){
     return false;
   }
   function close(){menu(false);if(held)freeze(false);}
-  for(const [id,cb] of Object.entries({rig:toggleRig,alps:()=>quality(true),legacy:()=>quality(false),hold:()=>freeze(!held),again:restart,
+  for(const [id,cb] of Object.entries({rig:toggleRig,hold:()=>freeze(!held),again:restart,
       manual,demoGo:startDemo,tools:()=>menu(!$('bar').classList.contains('open'))})){
     $(id).onclick=()=>{if(id!=='tools')menu(false);cb();canvas.focus({preventScroll:true});};
   }
   $('bar').addEventListener('click',()=>menu(false));
   canvas.addEventListener('pointerdown',()=>menu(false));
   $('bgear').addEventListener('click',()=>menu(false));
-  return {get held(){return held;},get hd(){return hd;},sync,quality,freeze,release,close,hotkey,startDemo,restart};
+  return {get held(){return held;},sync,freeze,release,close,hotkey,startDemo,restart};
 }
 
 // 將即時三維骨架從側前方投影至放大視窗。所有位置均來自骨長與固定器約束後的姿勢。

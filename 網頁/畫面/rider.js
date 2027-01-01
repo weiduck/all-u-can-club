@@ -249,7 +249,8 @@ function alpineRider(){
     const rollPivot=SKI?0:.46*grip;
     root.position.set(-Math.sin(tilt)*dh+rollPivot*Math.sin(root.rotation.z),Math.cos(tilt)*dh+rollPivot*(1-Math.cos(root.rotation.z)),0);
     deck.visible=!SKI;skis.visible=SKI;
-    fig.rotation.y=SKI?0:bodyG.rotation.y;fig.scale.x=SKI?1:bodyG.scale.x;
+    // 反腳時把上身轉向板尾，右腳在前時左右鏡射。雙板始終面向板尖。
+    fig.rotation.y=!SKI&&R.sw?Math.PI:0;fig.scale.x=!SKI&&goofy?-1:1;
     waist.set(0,0,0);
     for(let i=0;i<2;i++){
       const l=legs[i],s=l.s,b=l.blade;
@@ -388,5 +389,5 @@ function alpineRider(){
     previous=SKI;
     if(overlay.visible)skeleton(true);
   }
-  return {root,update,helmet,skis,deck,notes,joints,pairs,skeleton,reset:resetRig};
+  return {root,update,helmet,skis,deck,get poles(){return arms.every(a=>a.pole.visible);},notes,joints,pairs,skeleton,reset:resetRig};
 }

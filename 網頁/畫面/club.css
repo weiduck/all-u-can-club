@@ -3,9 +3,11 @@
 #alpine button{pointer-events:auto;font:inherit;font-size:14px;font-weight:680;cursor:pointer;letter-spacing:.035em;background:transparent;color:#fff;border:0;border-radius:30px;height:36px;min-width:62px;padding:0 15px;touch-action:manipulation}
 #alpine button:hover{background:#ffffff21}
 #alpine button:focus-visible{outline:2px solid #83dffd}
-#alpine .switch,#rideDock,#demoLabel,.wordmark{display:flex;align-items:center;position:absolute;gap:3px}
-#alpine .switch,#rideDock{z-index:2;border:1px solid #ffffff55;border-radius:34px;padding:4px;box-shadow:0 3px 22px #10264829;background:#0e233aeb}
-#alpine .switch{top:20px;right:21px}
+#alpine #rig,#rideDock,#demoLabel,.wordmark{display:flex;align-items:center;position:absolute;gap:3px}
+#alpine #rig,#rideDock{z-index:2;border:1px solid #ffffff55;border-radius:34px;padding:4px;box-shadow:0 3px 22px #10264829;background:#0e233aeb}
+#alpine #rig{top:20px;right:21px;height:42px;gap:6px;padding:0 16px}
+#alpine #rig svg{width:18px;height:18px}
+#alpine #rig:hover{background:#204361}
 #alpine button[aria-pressed=true]{background:#f7fafc;color:#0a1d36}
 #alpine #manual{background:#ff6c2b;color:#171f2e;font-weight:750}
 #alpine #tools{padding:0 8px;min-width:38px;letter-spacing:2px}
@@ -35,7 +37,7 @@
 @media(max-width:670px),(max-height:510px){
  #alpine .wordmark{top:12px;left:13px;gap:6px}#alpine svg{width:27px}
  .wordmark small{font-size:9px}.wordmark strong{font-size:17px}
- #alpine .switch{right:11px;top:11px;padding:3px}
+ #alpine #rig{right:11px;top:11px;height:37px;padding:0 12px;gap:4px}
  #alpine button{font-size:13px;padding:0 12px;min-width:50px;height:33px}
  #rideDock{bottom:max(18px,env(safe-area-inset-bottom))}#demoLabel{bottom:73px}
  #speed{bottom:82px;left:13px}#speed b{font-size:38px}
@@ -113,8 +115,7 @@
   #pick .rc .st{display:grid;gap:2px}
   #pick .rc .nm{font-size:16px}#pick .nt{font-size:10px;right:7px;top:9px;padding:4px 7px}
   #pick .no{font-size:11px;left:7px}
-  #stage #alpine .switch{right:9px}
-  #stage #alpine .switch button{min-width:38px;padding:0 10px}
+  #stage #alpine #rig{right:9px;padding:0 10px}
   #stage #body{top:102px;left:10px}
   #stage #prompt{bottom:135px}
 }
@@ -165,7 +166,6 @@
   #formView .readout,#formView .flexion{display:block;text-align:center}
   #formView .flexion span{display:block}
   #stage.showRig #course{max-width:calc(100% - 130px)}
-  #stage #alpine .switch button{padding:0 8px;min-width:0;font-size:12px}
-  #stage .wordmark strong{max-width:calc(100vw - 211px);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+  #stage .wordmark strong{max-width:calc(100vw - 149px);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
   #stage .wordmark small{font-size:8px}
 }

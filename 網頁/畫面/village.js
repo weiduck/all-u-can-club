@@ -48,13 +48,9 @@ function villageDetail(city){
     group.add(new THREE.Mesh(geo,base));
   }
   scene.add(group);
-  let was;
-  return function showVillage(on){
-    if(was!==on){
-      was=on;group.visible=on;
-      for(const o of city)o.visible=!on;
-    }
-    if(on)for(const o of group.children){
+  for(const o of city)o.visible=false;
+  return function showVillage(){
+    for(const o of group.children){
       const b=o.geometry.boundingSphere;
       o.visible=look||b.center.distanceToSquared(camera.position)<(2150+b.radius)**2;
     }

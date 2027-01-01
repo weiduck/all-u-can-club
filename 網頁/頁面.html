@@ -212,7 +212,6 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SITE=JSON.parse($('site').textContent),RS=SITE.resorts,ONE=RS.length===1;
 const stage=$('stage'),pick=$('pick'),TPL=stage.innerHTML;
-let clubHD=true;
 let cur=null,ctl=null,busy=false,hashOK=false;
 
 // ---- 選雪場 ----
@@ -566,64 +565,10 @@ let peakSp=null;
 await prog(82,'上板…');
 // ================= 滑雪者 =================
 const rider=new THREE.Group();scene.add(rider);
-const mat=c=>new THREE.MeshLambertMaterial({color:c});
-const RM={jacket:mat(0xff5a1f),pants:mat(0x1d2c47),dark:mat(0x15181d),skin:mat(0xf0c5a0),helmet:mat(0xf4f6fa),gog:mat(0xffb400),board:mat(0x10b3a4),bind:mat(0x2a2f38),pole:mat(0x30343c)};
-const boardG=new THREE.Group();rider.add(boardG);
-{const b=new THREE.Mesh(new THREE.BoxGeometry(0.27,0.03,1.26),RM.board);b.position.y=0.015;boardG.add(b);
- for(const s of[-1,1]){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.135,0.135,0.03,14),RM.board);c.position.set(0,0.015,s*0.63);boardG.add(c);
-   const bd=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.05,0.17),RM.bind);bd.position.set(0,0.05,s*0.25);boardG.add(bd);
-   const bt=new THREE.Mesh(new THREE.BoxGeometry(0.29,0.15,0.13),RM.dark);bt.position.set(0.01,0.14,s*0.25);boardG.add(bt);}}
-// 雙板：兩支板各自一組（犁式煞車要各自轉），原點在靴子正下方的雪面
-const skiG=new THREE.Group();rider.add(skiG);skiG.visible=false;
-function mkSki(){const g=new THREE.Group();
-  const b=new THREE.Mesh(new THREE.BoxGeometry(0.095,0.022,1.5),RM.board);b.position.set(0,0.011,-0.04);g.add(b);
-  const t=new THREE.Mesh(new THREE.BoxGeometry(0.095,0.022,0.17),RM.board);t.position.set(0,0.045,-0.865);t.rotation.x=0.42;g.add(t);
-  const bd=new THREE.Mesh(new THREE.BoxGeometry(0.115,0.05,0.34),RM.bind);bd.position.set(0,0.045,0.01);g.add(bd);
-  const bt=new THREE.Mesh(new THREE.BoxGeometry(0.125,0.17,0.27),RM.dark);bt.position.set(0,0.145,0);g.add(bt);
-  skiG.add(g);return g;}
-const skiL=mkSki(),skiR=mkSki();
-const bodyG=new THREE.Group();rider.add(bodyG);
-const unitBox=new THREE.BoxGeometry(1,1,1),YAX=V3(0,1,0),_la=V3(0,0,0);
-function limb(m,w,d){const o=new THREE.Mesh(unitBox,m);o.userData.w=w;o.userData.d=d;bodyG.add(o);return o;}
-function setLimb(o,ax,ay,az,bx,by,bz){_la.set(bx-ax,by-ay,bz-az);const len=_la.length()||1e-3;o.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);o.scale.set(o.userData.w,len,o.userData.d);o.quaternion.setFromUnitVectors(YAX,_la.multiplyScalar(1/len));}
-const LB={thF:limb(RM.pants,.16,.16),thB:limb(RM.pants,.16,.16),shF:limb(RM.pants,.14,.14),shB:limb(RM.pants,.14,.14),torso:limb(RM.jacket,.25,.42),armF:limb(RM.jacket,.11,.11),armB:limb(RM.jacket,.11,.11)};
-const head=new THREE.Mesh(new THREE.SphereGeometry(0.118,12,10),RM.helmet);bodyG.add(head);
-const gog=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.07,0.06),RM.gog);bodyG.add(gog);
-const handF=new THREE.Mesh(new THREE.SphereGeometry(0.065,8,6),RM.dark),handB=handF.clone();bodyG.add(handF);bodyG.add(handB);
-function pose(c,arm,grab,fv){fv=fv||0;   // fv：1＝板子打橫，頭轉向胸口那一邊（山下）
-  const hipH=0.88-0.36*c,hx=0.02+0.08*c;
-  const kx=0.17+0.12*c,ky=(0.2+hipH)/2;
-  setLimb(LB.thF,hx,hipH,-0.11,kx,ky,-0.22);setLimb(LB.shF,kx,ky,-0.22,0.02,0.2,-0.25);
-  setLimb(LB.thB,hx,hipH,0.11,kx,ky,0.22);setLimb(LB.shB,kx,ky,0.22,0.02,0.2,0.25);
-  const sx=hx+0.07+0.24*c,sy=hipH+0.52-0.07*c;
-  setLimb(LB.torso,hx,hipH-0.04,0,sx,sy,-0.02);
-  head.position.set(sx+0.03+0.05*c,sy+0.17,-0.04*(1-fv));gog.position.set(sx+0.05+0.05*c+0.075*fv,sy+0.18,-0.135*(1-fv));gog.rotation.y=fv*Math.PI/2;
-  let fx=sx+0.12,fy=sy-0.34+0.42*arm,fz=-0.52;const bx=sx+0.10,by=sy-0.34+0.42*arm,bz=0.52;
-  if(grab>0){fx=lerp(fx,0.2,grab);fy=lerp(fy,0.08,grab);fz=lerp(fz,-0.02,grab);}
-  setLimb(LB.armF,sx,sy-0.05,-0.2,fx,fy,fz);setLimb(LB.armB,sx,sy-0.05,0.2,bx,by,bz);handF.position.set(fx,fy,fz);handB.position.set(bx,by,bz);
-}
-// 雙板的姿勢：臉朝前（-z）、兩腳並排。c 蹲低、arm 手抬高、grab 抓板、plow 犁式（板尖併攏）、lead 轉彎時內側腳往前、push 撐雪杖的擺動、fv 頭往旁邊轉（板子打橫煞車時看山下：-1＝左邊，+1＝右邊）
-const poleL=limb(RM.pole,.026,.026),poleR=limb(RM.pole,.026,.026);poleL.visible=poleR.visible=false;
-function poseSki(c,arm,grab,plow,lead,push,fv){fv=fv||0;const fa=Math.abs(fv);
-  const st=0.125+0.11*plow,hipH=0.90-0.34*c,hz=0.04+0.12*c,ky=(0.2+hipH)/2+0.03,kz=-0.13-0.13*c;
-  const sy=hipH+0.50-0.16*c,sz=hz-0.15-0.31*c,tk=clamp((c-0.5)/0.22,0,1)*(1-arm);
-  for(let i=0;i<2;i++){const s=i?1:-1,fz=-s*lead*0.07,kx=s*(st-0.05*plow+0.01),g=i?skiR:skiL;
-    g.position.set(s*st,0,fz);g.rotation.y=s*0.27*plow;
-    setLimb(i?LB.thB:LB.thF,s*0.10,hipH,hz,kx,ky,kz+fz);setLimb(i?LB.shB:LB.shF,kx,ky,kz+fz,s*st,0.2,fz);
-    let hx=lerp(s*(0.31+0.12*arm),s*0.13,tk),hy=lerp(sy-0.36+0.34*arm,sy-0.17,tk)+0.05*push,hz2=lerp(sz-0.24,sz-0.30,tk)-0.2*push;
-    let dx=lerp(s*(0.08+0.2*arm),s*0.10,tk),dy=lerp(-0.80+0.3*arm,-0.16,tk),dz=lerp(0.60+0.2*arm,0.98,tk)-0.4*push;
-    if(i&&grab>0){hx=lerp(hx,0.25,grab);hy=lerp(hy,0.13,grab);hz2=lerp(hz2,0.06,grab);dy=lerp(dy,-0.05,grab);dz=lerp(dz,1,grab);}
-    const dl=1.12/Math.hypot(dx,dy,dz);let tx=hx+dx*dl,ty=hy+dy*dl,tz=hz2+dz*dl;
-    if(ty<0.03){const k=(hy-0.03)/(hy-ty);tx=hx+(tx-hx)*k;tz=hz2+(tz-hz2)*k;ty=0.03;}
-    setLimb(i?LB.armB:LB.armF,s*0.21,sy-0.05,sz,hx,hy,hz2);(i?handB:handF).position.set(hx,hy,hz2);setLimb(i?poleR:poleL,hx,hy,hz2,tx,ty,tz);}
-  setLimb(LB.torso,0,hipH-0.04,hz,0,sy,sz);
-  head.position.set(0,sy+0.17,sz-0.05-0.04*c);gog.position.set(0.095*fv,sy+0.18,sz-0.05-0.04*c-(0.095+0.02*c)*(1-fa));gog.rotation.y=fa*Math.PI/2;
-}
+const YAX=V3(0,1,0);
 /*__SHARED_RIDE__*/
 let panel=null;
 const person=alpineRider();
-pose(0.15,0,0);
-const blob=new THREE.Mesh(new THREE.CircleGeometry(0.62,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1c3157,transparent:true,opacity:0.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));scene.add(blob);
 
 // ---- 雪花噴濺 ----
 const NP=700,pPos=new Float32Array(NP*3).fill(-1e5),pVel=new Float32Array(NP*3),pLife=new Float32Array(NP);let pNext=0;
@@ -792,9 +737,9 @@ function dropAt(X,Z){terrainG(X,Z,_g);spawnAt(X,Z,Math.atan2(-_g.x,_g.z));toast(
 
 // ---- 纜車 ----
 function nearLift(){let b=null,bd=85;for(const l of lifts){const d=Math.hypot(P.x-l.C[0].x,P.z-l.C[0].z);if(d<bd){bd=d;b=l;}}return b;}
-function rideLift(l){if(R.mode!=='ride'&&R.mode!=='crash')return;R.mode='lift';lift={l,t:0,dur:clamp(l.total/210,3.5,8.5)};rider.visible=false;blob.visible=false;toast('搭 '+l.zh+' 上山'+(l.len?'（'+l.len.toLocaleString()+' m）':''),2400);}
+function rideLift(l){if(R.mode!=='ride'&&R.mode!=='crash')return;R.mode='lift';lift={l,t:0,dur:clamp(l.total/210,3.5,8.5)};rider.visible=false;toast('搭 '+l.zh+' 上山'+(l.len?'（'+l.len.toLocaleString()+' m）':''),2400);}
 function liftArrive(){const l=lift.l,top=l.C[l.C.length-1];let cand=[];courses.forEach((c,ci)=>{if(!c.sub&&c.total>250&&Math.hypot(c.x[0]-top.x,c.z[0]-top.z)<260&&Math.abs(groundH(c.x[0],c.z[0])-top.y)<=30)cand.push(ci);});   // 起點比山頂站低（或高）超過 30 m 的不算，寧可直接放在山頂站旁
-  lift=null;blob.visible=true;
+  lift=null;
   if(cand.length){const ci=auto.on?cand[(Math.random()*cand.length)|0]:cand.sort((a,b)=>Math.hypot(courses[a].x[0]-top.x,courses[a].z[0]-top.z)-Math.hypot(courses[b].x[0]-top.x,courses[b].z[0]-top.z))[0];spawnCourse(ci);if(auto.on){auto.ci=ci;auto.idx=0;}}
   else{const X=top.x-l.dir.x*25,Z=top.z-l.dir.z*25;terrainG(X,Z,_g);spawnAt(X,Z,Math.atan2(-_g.x,_g.z));}}
 
@@ -882,9 +827,7 @@ function ride(ci){if(ci>=0){if(auto.on)toggleAuto();spawnCourse(ci);}else if(!st
 function primary(){const s=sel;if(s>=0)select(s);ride(s);}
 function toggleAuto(){if(tour?.active){panel.release();return;}auto.on=!auto.on;auto.ci=-1;$('bauto').classList.toggle('on',auto.on);toast(auto.on?'自動示範：開（再按 P 接手）':'換你滑',1500);if(!auto.on){IN.steer=0;IN.tuck=IN.brake=IN.jump=false;}}
 function setGear(g,init){g=g==='ski'?'ski':'board';const ch=g!==gear;gear=g;K=GEAR[g];SKI=g==='ski';
-  boardG.visible=!SKI;skiG.visible=SKI;poleL.visible=poleR.visible=SKI;LB.torso.userData.w=SKI?.42:.25;LB.torso.userData.d=SKI?.25:.42;
-  if(SKI)R.sw=false;bodyG.rotation.y=(!SKI&&R.sw)?Math.PI:0;bodyG.scale.x=(!SKI&&goofy)?-1:1;pivotVis=0;trailCut();
-  if(SKI)poseSki(0.18,0,0,0,0,0);else pose(0.15,0,0);
+  if(SKI)R.sw=false;pivotVis=0;trailCut();
   $('gearl').textContent=SKI?'換單板':'換雙板';$('bgear').title='現在是'+K.zh;
   if(ch&&!init){try{localStorage.setItem('ski-gear',g);}catch(e){}toast('換成'+K.zh,1100);if(started&&!paused&&!lift&&R.mode==='ride'){burst(12,1.5);pop();}}}
 function toggleGear(){setGear(SKI?'board':'ski');}
@@ -1233,7 +1176,7 @@ let leanVis=0,crouchVis=0.15,skidVis=0,armVis=0,grabVis=0,plowVis=0,pushVis=0,pi
 function updateRider(dt){
   if(lift)return;
   const sp=V.length();
-  if(R.mode==='crash'){const k=1.5-R.crashT;_q1.setFromAxisAngle(ZAX,Math.min(1.45,k*5));_q2.setFromAxisAngle(YAX,k*4.2);rider.quaternion.copy(R.q).multiply(_q2).multiply(_q1);rider.position.copy(P);rider.position.y+=0.12;if(SKI)poseSki(0.5,0.9,0,0,0,0);else pose(0.5,0.9,0);boardG.rotation.set(0,0,0);}
+  if(R.mode==='crash'){const k=1.5-R.crashT;_q1.setFromAxisAngle(ZAX,Math.min(1.45,k*5));_q2.setFromAxisAngle(YAX,k*4.2);rider.quaternion.copy(R.q).multiply(_q2).multiply(_q1);rider.position.copy(P);rider.position.y+=0.12;}
   else{
     const fc=R.face;if(fc)faceSg=SKI?(BD.lead==='R'?-1:1):(goofy?1:-1);   // faceSg：板子打橫時山上在哪一邊（-1＝人的左邊）
     const tr=R.steer*Math.min(K.turnMax,K.turnK/Math.max(sp,3)),lt=!R.onSnow?0:fc?faceSg*(0.14+Math.min(0.14,sp*0.03)):clamp(Math.atan(sp*tr/G)*0.9,-0.85,0.85);   // 板子打橫：身體往山上那邊靠（腳跟那一邊吃雪）
@@ -1250,12 +1193,8 @@ function updateRider(dt){
     rider.quaternion.copy(R.q);
     if(!R.air){_q1.setFromAxisAngle(ZAX,-leanVis);_q2.setFromAxisAngle(YAX,skidVis+pivotVis);rider.quaternion.multiply(_q2).multiply(_q1);}
     rider.position.copy(P);if(R.onSnow)rider.position.y+=0.02+Math.abs(Math.sin(leanVis))*0.1;
-    if(SKI){bodyG.rotation.y=0;bodyG.scale.x=1;poseSki(crouchVis,armVis,grabVis,plowVis,fc?0:clamp(leanVis/0.6,-1,1),pushVis*Math.sin(animT*7),-faceSg*faceVis);}
-    else{bodyG.rotation.y=R.sw?Math.PI:0;bodyG.scale.x=goofy?-1:1;pose(crouchVis,armVis,grabVis,faceVis);}   // 右腳在前＝整個人左右相反（胸口朝另一邊、臉還是朝前）
   }
   rider.visible=camMode!==2;
-  const gh=groundH(P.x,P.z),hg=Math.max(0,P.y-gh);blob.position.set(P.x-SUN.x/SUN.y*hg*0.5,groundH(P.x-SUN.x/SUN.y*hg*0.5,P.z-SUN.z/SUN.y*hg*0.5)+0.06,P.z-SUN.z/SUN.y*hg*0.5);
-  const bs=clamp(1.0-hg*0.04,0.4,1.0);blob.scale.set(bs,1,bs);blob.material.opacity=clamp(0.27-hg*0.014,0.08,0.27);blob.quaternion.setFromUnitVectors(YAX,groundN(blob.position.x,blob.position.z,_c1));
   // 板痕
   if(R.mode==='ride'&&R.onSnow&&R.hgt<0.08){
     if(trBroken||trLast.distanceToSquared(P)>0.36){
@@ -1330,7 +1269,7 @@ sortLabels();setLook(true);ovReset();ovCam(0,true);
 // 測試用
 window.__g={panel,person,tour,scene,P,V,R,ST,IN,auto,courses,lifts,kickers,tiles,spawnCourse,dropAt,rideLift,groundH,surfAt,toggleAuto,renderer,camera,setGear,setLook,ride,primary,select,focusLift,ov,ovG,LBL,HOME,body:{BD,feed:bodyFeed,start:bodyStart,stop:bodyStop,toggle:toggleBody,can:bodyCan,get goofy(){return goofy;}},
   get gear(){return gear;},get look(){return look;},get started(){return started;},get sel(){return sel;},get selL(){return selL;},get paused(){return paused;},
-  vis(){return{board:boardG.visible,ski:skiG.visible,poles:poleL.visible,plow:+plowVis.toFixed(2),skid:+skidVis.toFixed(2),pivot:+pivotVis.toFixed(2)};},
+  vis(){return{board:person.deck.visible,ski:person.skis.visible,poles:person.poles,plow:+plowVis.toFixed(2),skid:+skidVis.toFixed(2),pivot:+pivotVis.toFixed(2)};},
   sim(sec,inp){const n=Math.round(sec*120);for(let i=0;i<n;i++){if(lift){lift.t+=PH/lift.dur;T+=PH;if(lift.t>=1)liftArrive();continue;}if(inp)Object.assign(IN,inp);else if(auto.on)autoInput();physStep(PH);}
     return {x:+P.x.toFixed(1),y:+P.y.toFixed(1),z:+P.z.toFixed(1),kmh:+(V.length()*3.6).toFixed(1),mode:R.mode,air:R.air,surf:R.surf,t:+ST.t.toFixed(1),dist:Math.round(ST.dist),drop:Math.round(ST.drop),top:Math.round(ST.top),crashes:ST.crashes,ci:auto.ci,idx:auto.idx};}};
 requestAnimationFrame(frame);

@@ -31,7 +31,7 @@ function makeStudio(){
   });
   let prev=null;
   return function syncStudio(dt){
-    const hd=panel.hd,detail=hd&&!xray;
+    const detail=!xray;
     if(prev!==detail){
       prev=detail;
       for(const p of pieces)p.o.material=detail?p.mat:p.src;
@@ -41,8 +41,6 @@ function makeStudio(){
       soft.intensity=detail?1.67:2;sun.intensity=detail?2.18:2.1;
       trMat.color.set(detail?0x6086a2:0x7f93b4);trMat.opacity=detail?.24:.34;
     }
-    person.root.visible=hd;
-    bodyG.visible=!hd;boardG.visible=!hd&&!SKI;skiG.visible=!hd&&SKI;
     person.update(panel.held?0:dt,lean,cr,armV,0,Math.max(faceV,!SKI?clamp(skid/1.2,0,1):0),skid,plow,push*Math.sin(animT*7),.012+Math.abs(Math.sin(lean))*.1,push);
   };
 }

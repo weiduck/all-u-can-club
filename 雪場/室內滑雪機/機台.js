@@ -63,7 +63,7 @@ function setAngle(){tilt.rotation.x=-ang*RAD;
   const b=AS['油壓缸底座'],t=AS['油壓缸上端'],r=rot(t[1],t[2]),dy=r[0]-b[1],dz=r[1]-b[2],a=Math.atan2(dz,dy);
   for(const s of['L','R']){N['cyl_body_'+s].rotation.set(a,0,0);const q=N['cyl_rod_'+s];q.position.y=r[0];q.position.z=r[1];q.rotation.set(a+Math.PI,0,0);}}
 /*＋滑雪者＋*/
-const neck=limb(RM.dark,.12,.12);tilt.add(rider);
+tilt.add(rider);
 rider.traverse(o=>{o.layers.set(1);if(o.isMesh)o.castShadow=true;});sun.shadow.camera.layers.enable(1);
 // ---- 水花（雪毯是濕的）、板痕（跟著雪毯走）----
 const NP=400,pPos=new Float32Array(NP*3).fill(-1e5),pVel=new Float32Array(NP*3),pLife=new Float32Array(NP);let pNext=0;
@@ -134,9 +134,8 @@ function autoInput(){IN.jump=IN.face=false;if(R.mode!=='ride'){IN.steer=0;IN.tuc
 function burst(n){for(let i=0;i<n;i++){const a=Math.random()*6.283,r=.6+Math.random()*1.4;emit(P.x,.08,P.s,Math.cos(a)*r,.8+Math.random()*1.6,Math.sin(a)*r,.3+Math.random()*.4);}}
 // ================= 人的動作 =================
 let lean=0,cr=.15,skid=0,armV=0,plow=0,push=0,faceV=0,faceSg=-1,animT=0;const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),ZAX=V3(0,0,1);
-function setNeck(){const t=LB.torso;_a.set(0,t.scale.y/2-.05,0).applyQuaternion(t.quaternion).add(t.position);setLimb(neck,_a.x,_a.y,_a.z,head.position.x,head.position.y-.04,head.position.z);}
 function updateRider(dt){animT+=dt;const sp=R.rel;rider.visible=!spin();
-  if(R.mode==='crash'){const k=Math.min(1,R.crashT*3.2);_q2.setFromAxisAngle(YAX,-R.heading+k*.9);_q1.setFromAxisAngle(ZAX,1.38*k*(SKI?-1:1));rider.quaternion.copy(_q2).multiply(_q1);rider.position.set(P.x,.10*k,P.s);SKI?poseSki(.5,.8,0,0,0,0):pose(.55,.8,0);setNeck();return;}
+  if(R.mode==='crash'){const k=Math.min(1,R.crashT*3.2);_q2.setFromAxisAngle(YAX,-R.heading+k*.9);_q1.setFromAxisAngle(ZAX,1.38*k*(SKI?-1:1));rider.quaternion.copy(_q2).multiply(_q1);rider.position.set(P.x,.10*k,P.s);return;}
   const ride=R.mode==='ride',fc=ride&&R.face,idle=!ride||R.wait;if(fc)faceSg=SKI?(BD.lead==='R'?-1:1):(goofy?1:-1);
   const tr=R.steer*Math.min(K.turnMax,K.turnK/Math.max(sp,3)),brk=ride&&IN.brake;
   lean+=((!ride||R.air?0:fc?faceSg*(.14+Math.min(.14,sp*.03)):clamp(Math.atan(sp*tr/G)*.9,-.85,.85))-lean)*(1-Math.exp(-9*dt));
@@ -147,9 +146,6 @@ function updateRider(dt){animT+=dt;const sp=R.rel;rider.visible=!spin();
   push+=((pol?1:0)-push)*(1-Math.exp(-8*dt));pivotVis*=Math.exp(-6*dt);armV+=((R.air?.8:R.onBar?.35:Math.min(.5,.12+R.slip*.08))-armV)*(1-Math.exp(-8*dt));
   _q2.setFromAxisAngle(YAX,-R.heading+skid+pivotVis);_q1.setFromAxisAngle(ZAX,-lean);rider.quaternion.copy(_q2).multiply(_q1);
   rider.position.set(P.x,.012+R.y+Math.abs(Math.sin(lean))*.1,P.s);
-  if(SKI){bodyG.rotation.y=0;bodyG.scale.x=1;poseSki(cr,armV,0,plow,fc?0:clamp(lean/.6,-1,1),push*Math.sin(animT*7),-faceSg*faceV);}
-  else{bodyG.rotation.y=R.sw?Math.PI:0;bodyG.scale.x=goofy?-1:1;pose(cr,armV,0,Math.max(faceV,clamp(skid/1.2,0,1)*(R.sw?0:1)));}
-  setNeck();
   if(ride&&sp>1&&!R.air){let n=(R.slip*1.2+Math.abs(tr)*sp*.10+(brk?sp*.5:0))*dt*22;n=Math.min(8,(n|0)+(Math.random()<n%1?1:0));const c=Math.cos(R.heading),s=Math.sin(R.heading),sg=-Math.sign(R.steer)||1;
     for(let i=0;i<n;i++){const r=(Math.random()-.5)*1.1;emit(P.x+s*r+c*sg*.12,.05,P.s-c*r+s*sg*.12,U.x*.3+c*sg*(.6+Math.random()*1.4),.5+Math.random()*1.1,M.v*.6+s*sg*(.6+Math.random()*1.4),.2+Math.random()*.3);}}
   if(spin()||R.air)trCut=true;
@@ -168,7 +164,7 @@ function updateCamera(dt){let tf=58,k;
   else if(camMode===0){tf=57;slope(P.x*.75+(SKI?0:goofy?-.54:.54),1.92,Math.min(P.s+(camera.aspect<.77?3.7:3.13),LS-.15),_a);_a.y=Math.min(_a.y,5.12);slope(P.x*.8,.71,P.s-1.32,_b);k=7;}
   else if(camMode===1){tf=56;_a.set(P.x*.3+.4,2.55,-1.1);slope(P.x*.8,.7,P.s,_b);k=7;}
   else if(camMode===2){tf=60;_a.set(-6.1,2.9,2.6);slope(0,.5,3.9,_b);k=7;}
-  else{tf=72;(panel.hd?person.helmet:head).getWorldPosition(_a);_a.y+=.06;const f=clamp(R.heading,-1.1,1.1)*.55;_b.set(_a.x+Math.sin(f)*3,_a.y-.95,_a.z-Math.cos(f)*3);k=30;}
+  else{tf=72;person.helmet.getWorldPosition(_a);_a.y+=.06;const f=clamp(R.heading,-1.1,1.1)*.55;_b.set(_a.x+Math.sin(f)*3,_a.y-.95,_a.z-Math.cos(f)*3);k=30;}
   k=snap?1:1-Math.exp(-k*dt);cP.lerp(_a,k);cL.lerp(_b,k);camera.position.copy(cP);camera.lookAt(cL);
   if(!look&&!free&&camMode===3)camera.layers.disable(1);else camera.layers.enable(1);
   fov=snap?tf:fov+(tf-fov)*(1-Math.exp(-4*dt));if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix();}snap=false;}
@@ -205,7 +201,7 @@ function toggleRun(){initAudio();if(M.on)stop('停機',false);else start();}
 function remote(){$('av').innerHTML=angT+'<i>度</i>';$('vv').innerHTML=Math.round(M.set*3.6)+'<i>km/h</i>';const g=$('rcgo');g.innerHTML=(M.on?'停機':'開機')+'<small>E</small>';g.classList.toggle('stop',M.on);}
 function setA(d){angT=clamp(Math.round(angT)+d,T_['坡度'][0],T_['坡度'][1]);remote();}
 function setV(d){M.set=clamp(Math.round(M.set*3.6)+d,1,T_['時速'][1])/3.6;remote();}
-function setGear(g,init){g=g==='ski'?'ski':'board';const ch=g!==gear;gear=g;K=GEAR[g];SKI=g==='ski';boardG.visible=!SKI;skiG.visible=poleL.visible=poleR.visible=SKI;LB.torso.userData.w=SKI?.42:.25;LB.torso.userData.d=SKI?.25:.42;if(SKI)R.sw=false;trCut=true;pivotVis=0;$('gearl').textContent=SKI?'換單板':'換雙板';$('bgear').title='現在是'+K.zh;
+function setGear(g,init){g=g==='ski'?'ski':'board';const ch=g!==gear;gear=g;K=GEAR[g];SKI=g==='ski';if(SKI)R.sw=false;trCut=true;pivotVis=0;$('gearl').textContent=SKI?'換單板':'換雙板';$('bgear').title='現在是'+K.zh;
   if(ch&&!init){try{localStorage.setItem('ski-gear',g);}catch(e){}toast('換成'+K.zh,1100);}}
 const toggleGear=()=>setGear(SKI?'board':'ski');
 function toggleAuto(){auto.on=!auto.on;$('bauto').classList.toggle('on',auto.on);initAudio();if(auto.on){if(R.mode!=='ride')start();else toast('自動示範：開（再按 P 接手）',1500);}else{IN.steer=0;IN.tuck=IN.brake=false;toast('換你滑',1200);}}

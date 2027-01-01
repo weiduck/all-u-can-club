@@ -5,11 +5,12 @@
     </svg>
     <div><small>ALL U CAN CLUB</small><strong></strong></div>
   </div>
-  <div class="switch" role="group" aria-label="畫面比較">
-    <button id="legacy" aria-pressed="false">原版</button>
-    <button id="alps" aria-pressed="true">新版</button>
-    <button id="rig" aria-pressed="false" aria-controls="formView" title="顯示或隱藏骨架（G）">骨架</button>
-  </div>
+  <button id="rig" aria-pressed="false" aria-controls="formView" title="顯示或隱藏骨架（G）">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="4" r="2.2"/><path d="M3 7l5 2h8l5-2m-9 2v6m-6 6 6-6 6 6"/>
+      <circle cx="12" cy="14.5" r="1.2" fill="currentColor"/>
+    </svg>骨架
+  </button>
   <aside id="formView" aria-label="滑手動作分析" hidden>
     <div class="readout"><span>滑手動作</span><strong id="movement"></strong></div>
     <canvas id="jointView" width="320" height="294" aria-label="滑手骨架側視圖"></canvas>

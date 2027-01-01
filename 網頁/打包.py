@@ -321,7 +321,7 @@ def machine_code(tpl):
         assert tpl.count(a) == 1, "頁面.html 找不到「%s」，機台.js 要共用的那一段對不上了" % a
         i = tpl.index(a); j = tpl.index(b, i)
         return tpl[i:j + (len(b) if keep_b else 0)]
-    for k, v in (("滑雪者", cut("// ================= 滑雪者 =================", "pose(0.15,0,0);", True)),
+    for k, v in (("滑雪者", cut("// ================= 滑雪者 =================", "const person=alpineRider();", True)),
                  ("板子", cut("const GEAR={board:", "SKI=false;", True)),
                  ("體感", cut("// ================= 體感（鏡頭看身體） =================", "// ================= 鏡頭與畫面更新"))):
         m = "/*＋%s＋*/" % k
