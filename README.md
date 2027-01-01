@@ -1,8 +1,8 @@
-# 一路滑到掛 All U Can Ski: Origin
+# 一路滑到掛 All U Can Ski
 
 照真實地形重建的 3D 雪場。網頁打開就能用：先看整座山的地圖、挑一條滑道，再自己滑下去。單板、雙板都有，也可以開鏡頭用身體滑。
 
-**直接玩：<https://weiduck.cc/all-u-can-ski-origin/>**
+**直接玩：<https://weiduck.cc/all-u-can-ski/>**
 
 ## 網頁上的雪場
 
