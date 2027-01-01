@@ -17,7 +17,7 @@ TREE = 10
 
 
 def _range(url, a, b):
-    rq = urllib.request.Request(url, headers={"Range": "bytes=%d-%d" % (a, b - 1), "User-Agent": "all-you-can-ski/1.0"})
+    rq = urllib.request.Request(url, headers={"Range": "bytes=%d-%d" % (a, b - 1), "User-Agent": "all-u-can-ski/1.0"})
     with urllib.request.urlopen(rq, timeout=120) as r:
         return r.read()
 

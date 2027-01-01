@@ -22,7 +22,7 @@ im=Image.new('RGB',(1320,230),(247,249,252)); d=ImageDraw.Draw(im)
 d.polygon([(0,230),(0,150),(120,92),(210,140),(330,60),(470,160),(560,118),(700,230)],fill=(221,232,244))
 d.polygon([(1320,230),(1320,120),(1230,84),(1120,150),(1010,104),(880,230)],fill=(221,232,244))
 f=ImageFont.truetype(F,96,index=1 if True else 0); d.text((660,96),'一路滑到掛',font=f,fill=(240,106,29),anchor='mm')
-f2=ImageFont.truetype(F,34); d.text((660,184),'ALL YOU CAN SKI',font=f2,fill=(16,36,62),anchor='mm')
+f2=ImageFont.truetype(F,34); d.text((660,184),'ALL U CAN SKI',font=f2,fill=(16,36,62),anchor='mm')
 im.save(f'{D}/後牆.jpg',quality=86)
 # 壁畫 13 × 5.3 m：天空、三層雪山、樹林
 W,H=1600,652; sky=np.zeros((H,W,3)); t=np.linspace(0,1,H)[:,None]
