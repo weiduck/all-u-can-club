@@ -69,7 +69,7 @@ function makeControls({machine=false,tour=null}={}){
     sync();
   }
   function hotkey(code){
-    if(code==='KeyG'){toggleRig();return true;}
+    if(code==='KeyG'){menu(false);toggleRig();return true;}
     if(code==='KeyK'){freeze(!held);return true;}
     if(code==='KeyJ'){restart();return true;}
     if(code==='Escape'){if(held)freeze(false);menu(false);return true;}
@@ -90,7 +90,7 @@ function makeControls({machine=false,tour=null}={}){
 // 將即時三維骨架從側前方投影至放大視窗。所有位置均來自骨長與固定器約束後的姿勢。
 function poseMonitor(){
   const card=$('formView'),cv=$('jointView'),ctx=cv.getContext('2d');
-  const left=$('kneeA'),right=$('kneeB'),label=$('movement'),b=$('rig');
+  const left=$('kneeA'),right=$('kneeB'),label=$('movement');
   const j=person.joints,points=j.map(()=>[0,0]);
   let clock=-100,shown=false;
   function draw(visible){

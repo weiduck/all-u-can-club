@@ -3,12 +3,8 @@
 #alpine button{pointer-events:auto;font:inherit;font-size:14px;font-weight:680;cursor:pointer;letter-spacing:.035em;background:transparent;color:#fff;border:0;border-radius:30px;height:36px;min-width:62px;padding:0 15px;touch-action:manipulation}
 #alpine button:hover{background:#ffffff21}
 #alpine button:focus-visible{outline:2px solid #83dffd}
-#alpine #rig,#rideDock,#demoLabel,.wordmark{display:flex;align-items:center;position:absolute;gap:3px}
-#alpine #rig,#rideDock{z-index:2;border:1px solid #ffffff55;border-radius:34px;padding:4px;box-shadow:0 3px 22px #10264829;background:#0e233aeb}
-#alpine #rig{top:20px;right:21px;height:42px;gap:6px;padding:0 16px}
-#alpine #rig svg{width:18px;height:18px}
-#alpine #rig:hover{background:#204361}
-#alpine button[aria-pressed=true]{background:#f7fafc;color:#0a1d36}
+#rideDock,#demoLabel,.wordmark{display:flex;align-items:center;position:absolute;gap:3px}
+#rideDock{z-index:2;border:1px solid #ffffff55;border-radius:34px;padding:4px;box-shadow:0 3px 22px #10264829;background:#0e233aeb}
 #alpine #manual{background:#ff6c2b;color:#171f2e;font-weight:750}
 #alpine #tools{padding:0 8px;min-width:38px;letter-spacing:2px}
 #rideDock{bottom:26px;left:50%;transform:translateX(-50%);white-space:nowrap}
@@ -25,7 +21,7 @@
 #speed{bottom:18px;left:22px;font-style:italic}
 #speed b{line-height:1;font-size:58px;letter-spacing:-.05em}
 #speed span{font-size:12px;font-weight:700}
-#bar{display:none;right:20px;top:77px;max-height:calc(100% - 160px);overflow-y:auto;background:#0e233aec;border-radius:18px;gap:2px;padding:6px;z-index:4}
+#bar{display:none;right:20px;top:20px;max-height:calc(100% - 110px);overflow-y:auto;background:#0e233aec;border-radius:18px;gap:2px;padding:6px;z-index:4}
 #bar.open{display:flex}#bar button{background:transparent;height:33px;flex-shrink:0}
 #bar button:hover,#bar button.on{background:#ffffff26}
 #bar button[hidden]{display:none}
@@ -37,7 +33,6 @@
 @media(max-width:670px),(max-height:510px){
  #alpine .wordmark{top:12px;left:13px;gap:6px}#alpine svg{width:27px}
  .wordmark small{font-size:9px}.wordmark strong{font-size:17px}
- #alpine #rig{right:11px;top:11px;height:37px;padding:0 12px;gap:4px}
  #alpine button{font-size:13px;padding:0 12px;min-width:50px;height:33px}
  #rideDock{bottom:max(18px,env(safe-area-inset-bottom))}#demoLabel{bottom:73px}
  #speed{bottom:82px;left:13px}#speed b{font-size:38px}
@@ -76,7 +71,7 @@
 #stage.mc #demoLabel{bottom:136px}
 #stage.mc #course{top:75px}
 #stage.mc #mini{top:83px;bottom:auto;width:84px;height:112px;right:20px}
-#stage.mc #bar{top:75px;right:20px}
+#stage.mc #bar{top:20px;right:20px}
 #stage.mc #stats{bottom:82px}
 #stage.mc #speed{bottom:17px}
 #stage.mc #charge{bottom:170px}
@@ -115,7 +110,6 @@
   #pick .rc .st{display:grid;gap:2px}
   #pick .rc .nm{font-size:16px}#pick .nt{font-size:10px;right:7px;top:9px;padding:4px 7px}
   #pick .no{font-size:11px;left:7px}
-  #stage #alpine #rig{right:9px;padding:0 10px}
   #stage #body{top:102px;left:10px}
   #stage #prompt{bottom:135px}
 }
@@ -142,8 +136,14 @@
   #pick .rc .bd{background:linear-gradient(0deg,#061833b5,transparent)}
 }
 
-#alpine #rig[aria-pressed=true]{color:#082839;background:#53efda}
-#alpine #formView{position:absolute;top:79px;right:22px;background:#0c243bef;box-shadow:0 4px 18px #0c233826;border:1px solid #b4e8ff52;border-radius:16px;padding:11px 10px 9px;width:182px;color:#f4faff;font-size:12px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}
+#bar #rig[aria-pressed=true]{color:#53efda;background:#53efda21}
+#bar #rig[aria-pressed=true] kbd{background:#53efda;color:#082839}
+#hud:has(#bar.open) #formView,#stage.mc #hud:has(#bar.open) #mini{visibility:hidden}
+@media(max-width:760px),(max-height:520px){
+  #stage #bar button{width:112px;justify-content:space-between}
+  #stage #bar button kbd{display:inline-block}
+}
+#alpine #formView{position:absolute;top:20px;right:22px;background:#0c243bef;box-shadow:0 4px 18px #0c233826;border:1px solid #b4e8ff52;border-radius:16px;padding:11px 10px 9px;width:182px;color:#f4faff;font-size:12px;line-height:1.4;pointer-events:none;font-variant-numeric:tabular-nums}
 #formView .readout,#formView .flexion{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
 #formView .readout span,#formView small{font-size:11px;color:#c4d6e4}
 #formView .readout strong{font-size:14px;font-weight:700}
@@ -156,7 +156,7 @@
 #help .dataCredit a{color:#6affea}
 #help .card{max-height:90vh;overflow:auto}
 @media(max-width:720px),(max-height:590px){
-  #alpine #formView{right:11px;top:60px;width:137px;padding:7px 8px;border-radius:11px}
+  #alpine #formView{right:11px;top:12px;width:137px;padding:7px 8px;border-radius:11px}
   #formView .readout span,#formView small{font-size:10px}
   #formView .flexion,#formView .readout strong{font-size:11px}
 }
