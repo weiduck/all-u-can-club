@@ -150,7 +150,18 @@ body{height:100vh;min-height:400px;position:relative}
 </style>
 </head>
 <body>
-<div id="pick" hidden><div class="in"><header><h1 id="ptitle"></h1><p id="psub"></p></header><nav id="rg" aria-label="地區"></nav>
+<div id="pick" hidden><div class="in"><header><h1 id="ptitle"></h1><p id="psub"></p><button type="button" id="phoneHelp" aria-haspopup="dialog" aria-controls="phoneGuide">
+  <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="8.5"/><path d="M7.5 7.4a2.55 2.55 0 1 1 4.1 2.1C10.5 10.3 10 10.6 10 12M10 14.5h.01"/></svg>怎麼玩
+</button>
+<dialog id="phoneGuide" aria-labelledby="phoneTitle">
+  <h2 id="phoneTitle">手機怎麼玩</h2>
+  <p>點一張圖選場地，再選「看示範」或自己滑。</p>
+  <p><b>轉彎</b>　在螢幕左半邊左右拖曳。</p>
+  <p><b>加速與煞車</b>　往上推加速，往下拉煞車。</p>
+  <p><b>跳躍</b>　按住「跳」蓄力，放開起跳。</p>
+  <p id="phoneNotes"></p>
+  <form method="dialog"><button>回到選場</button></form>
+</dialog></header><nav id="rg" aria-label="地區"></nav>
 <div id="grid"></div><div id="foot"></div></div></div>
 <div id="stage" hidden>
 <canvas id="c" tabindex="0"></canvas>
@@ -225,14 +236,22 @@ function setReg(i){reg=i;const ids=REG[i].ids,n=ids.length;
   $('grid').style.setProperty('--cols',n<=2?n:n===4?2:n<=9?3:4);pick.scrollTop=0;}
 $('ptitle').innerHTML=stage.querySelector('.wordmark svg').outerHTML+esc(SITE.title)+'<small>'+esc(SITE.en)+'</small>';
 $('psub').innerHTML=esc(SITE.sub||'')+(REG.length>1?'<span class="kh">　按 <kbd>'+RK[0]+'</kbd>–<kbd>'+RK[REG.length-1]+'</kbd> 換地區，數字鍵直接進去</span>':'<span class="kh">　按 <kbd>1</kbd>–<kbd>'+Math.min(9,RS.length)+'</kbd> 直接進去</span>');$('foot').textContent=(SITE.foot||[]).join('');
+const guide=$('phoneGuide');
+$('phoneHelp').onclick=()=>guide.showModal();
+$('phoneNotes').textContent=$('foot').textContent;
 REG.forEach((g,gi)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<kbd>'+RK[gi]+'</kbd>'+esc(g.n)+'<i>'+g.ids.length+' 座</i>';b.onclick=()=>{setReg(gi);b.blur();};$('rg').appendChild(b);});$('rg').hidden=REG.length<2;
 REG.forEach((g,gi)=>inReg(gi).forEach((r,i)=>{const b=document.createElement('button');b.className='rc'+(r.off?' off':'');b.id='card-'+r.id;
   b.innerHTML=(r.img?'<img alt="" src="'+r.img+'">':'')+(i<9?'<span class="no">'+(i+1)+'</span>':'')+(r.off||r.note?'<span class="nt">'+esc(r.off||r.note)+'</span>':'')
     +'<div class="bd"><div class="nm">'+esc(r.name)+'</div><div class="pl">'+esc(r.place)+'</div><div class="st">'+(r.stats||[]).map(s=>'<div><span>'+esc(s.n)+'</span><b>'+esc(s.v)+'<i>'+esc(s.u)+'</i></b></div>').join('')+'</div></div>';
+  // 手機只排一行地點或特色，原始地點留在介紹頁。
+  const meta=document.createElement('span');meta.className='phoneMeta';
+  const country=r.place.split('　')[0];
+  meta.textContent=r.off||(r.note?(r.place.includes('　')?country+' ・ '+r.note:r.note):r.place.replace('　',' ・ '));
+  b.querySelector('.bd').prepend(meta);
   if(r.off)b.disabled=true;else b.onclick=()=>show(r.id);$('grid').appendChild(b);}));
 setReg(0);
 // 首頁的按鍵：Q、W、E…＝換地區，數字＝直接進去，方向鍵＝換一張（到頭就換到隔壁地區；Enter 進去）
-addEventListener('keydown',e=>{if(pick.hidden||busy||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(guide.open||pick.hidden||busy||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
   const m=/^(?:Digit|Numpad)([1-9])$/.exec(e.code),r=m&&inReg(reg)[m[1]-1];if(r){if(!r.off){e.preventDefault();e.stopImmediatePropagation();show(r.id);}return;}
   const q=/^Key([A-Z])$/.exec(e.code),g=q?RK.indexOf(q[1]):-1;if(REG.length>1&&g>=0&&g<REG.length){e.preventDefault();e.stopImmediatePropagation();setReg(g);return;}
   const c=[...document.querySelectorAll('.rc:not(.off):not([hidden])')],i=c.indexOf(document.activeElement),w=getComputedStyle($('grid')).gridTemplateColumns.split(' ').length,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:w,ArrowUp:-w}[e.code];
@@ -249,6 +268,7 @@ function getData(r){const el=$('d-'+r.id);if(el)return Promise.resolve(JSON.pars
 function fail(msg){const l=$('load');l.style.display='flex';l.innerHTML='<b style="max-width:80%;text-align:center">'+esc(msg)+'</b>'+(ONE?'':'<button class="go" id="failback">← 回首頁</button>');const b=$('failback');if(b)b.onclick=()=>show('');}
 async function show(id){
   if(busy||id===cur)return;
+  if(guide.open)guide.close();
   if(ctl){ctl.abort();ctl=null;}
   cur=id;setHash(id);stage.innerHTML=TPL;stage.className='';$('pback').hidden=ONE;$('pback').onclick=leave;
   if(!id){stage.hidden=true;pick.hidden=false;document.title=SITE.title+' '+SITE.en;return;}
